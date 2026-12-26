@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Executive Admin Console — Super Computers</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="https://i.ibb.co/Xf9yV8WC/sc-logo.jpg" type="image/jpeg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Executive Admin Shell Extensions */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      min-height: 100vh;
+    }
+    @media (min-width: 1024px) {
+      .admin-shell {
+        grid-template-columns: 264px 1fr;
+      }
+    }
+    .admin-sidebar {
+      background: linear-gradient(180deg, rgba(13, 19, 32, 0.96) 0%, rgba(10, 15, 25, 0.98) 100%);
+      border-right: 1px solid rgba(215, 190, 137, 0.14);
+      backdrop-filter: blur(18px);
+    }
+    .side-nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #a6b0c3;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+    .side-nav-btn:hover {
+      color: #f5f2eb;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .side-nav-btn.is-active {
+      color: #f7eed6;
+      font-weight: 600;
+      background: linear-gradient(135deg, rgba(192, 154, 86, 0.20) 0%, rgba(44, 91, 115, 0.22) 100%);
+      border-color: rgba(215, 190, 137, 0.34);
+      box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.65);
+    }
+    .side-count {
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #cfd5e1;
+    }
+    .side-nav-btn.is-active .side-count {
+      background: rgba(215, 190, 137, 0.25);
+      color: #f5e5bf;
+    }
+    .view-toggle-btn {
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      color: #9aa4b6;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .view-toggle-btn.is-active {
+      color: #f7eed6;
+      background: rgba(215, 190, 137, 0.16);
+      border-color: rgba(215, 190, 137, 0.32);
+    }
+    .drag-row[draggable="true"] { cursor: grab; }
+    .drag-row.is-dragging { opacity: 0.45; }
+    .drag-row.is-drop-target {
+      box-shadow: inset 0 2px 0 #d7be89;
+      background: rgba(215, 190, 137, 0.08) !important;
+    }
+    .kpi-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(215, 190, 137, 0.55), transparent);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .kpi-card:hover::after, .kpi-card.is-highlight::after { opacity: 1; }
+    .admin-item-card {
+      background: rgba(18, 25, 40, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .admin-item-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(215, 190, 137, 0.40);
+      box-shadow: 0 20px 44px -22px rgba(0, 0, 0, 0.75);
+    }
+    .toggle-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 22px;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(214, 86, 107, 0.25);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 0;
+    }
+    .toggle-pill::after {
+      content: '';
+      position: absolute;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #f5f2eb;
+      transition: transform 0.2s ease;
+    }
+    .toggle-pill.is-on {
+      background: rgba(52, 168, 128, 0.45);
+      border-color: rgba(52, 168, 128, 0.55);
+    }
+    .toggle-pill.is-on::after { transform: translateX(18px); }
+    .drawer-preview {
+      border-radius: 14px;
+      border: 1px solid rgba(215, 190, 137, 0.25);
+      background: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(44,91,115,0.09));
+      overflow: hidden;
+    }
+    /* Official Printed Quotation / Tax Invoice Paper (matches Vyapar layout) */
+    .sc-invoice-paper {
+      background: #ffffff;
+      color: #111827;
+      font-family: Arial, 'Segoe UI', sans-serif;
+      font-size: 11px;
+      line-height: 1.38;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.7);
+    }
+    .sc-inv-box {
+      border: 1px solid #374151;
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .sc-inv-box th, .sc-inv-box td {
+      border: 1px solid #4b5563;
+      padding: 4px 6px;
+      vertical-align: top;
+    }
+    .sc-inv-box th {
+      background: #f3f4f6;
+      color: #111827;
+      font-weight: 700;
+      font-size: 10px;
+    }
+    .sc-inv-stamp {
+      font-size: 9px;
+      font-weight: 700;
+      color: #1e3a8a;
+      border: 1.5px dashed rgba(30, 58, 138, 0.45);
+      border-radius: 6px;
+      padding: 4px 8px;
+      display: inline-block;
+      line-height: 1.25;
+      transform: rotate(-4deg);
+      margin: 4px 0;
+    }
+    .sc-drawer-xl {
+      width: min(1180px, 100vw) !important;
+    }
+  </style>
+</head>
+<body class="theme-admin min-h-screen">
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-[95] bg-[#0b101b]/72 backdrop-blur-sm flex items-center justify-center">
+    <div class="flex flex-col items-center gap-3">
+      <div class="h-9 w-9 rounded-full border-2 border-[#d7be89] border-t-transparent animate-spin"></div>
+      <p class="text-[11px] uppercase tracking-[0.22em] text-[#d7be89] m-0">Syncing Console…</p>
+    </div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-5">
+    <div class="sc-card w-full max-w-md p-8 md:p-10 space-y-6 reveal-up" style="border-color:rgba(215,190,137,0.30);">
+      <div class="flex items-center gap-3.5">
+        <div class="h-12 w-12 rounded-xl overflow-hidden border border-[#d7be89]/45 bg-white shrink-0">
+          <img src="https://i.ibb.co/Xf9yV8WC/sc-logo.jpg" alt="Super Computers" class="w-full h-full object-cover" />
+        </div>
+        <div>
+          <p class="eyebrow mb-0.5">Executive Portal</p>
+          <h1 class="text-3xl font-semibold m-0">Super Computers</h1>
+        </div>
+      </div>
+
+      <p class="text-sm text-[#9aa4b6] m-0 leading-relaxed">
+        Manage your CP Plus, Hikvision &amp; Trueview CCTV catalog by priority, control shop products, track repairs, and respond on WhatsApp.
+      </p>
+
+      <div id="preview-login-note" class="hidden rounded-xl border border-[#d7be89]/35 bg-[#d7be89]/10 px-4 py-3 text-xs text-[#f0dca8] leading-relaxed">
+        <strong class="block text-[#f7e9c4] mb-0.5">Interactive Preview Mode</strong>
+        Running with in-memory data (Node.js/MongoDB not installed on this PC). Enter any key (e.g. <code>admin</code>) to test Add, Edit, Delete &amp; Priority Reorder live.
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="sc-label" for="admin-key-input">Admin Key</label>
+          <input type="password" id="admin-key-input" class="sc-input" placeholder="Enter your ADMIN_KEY" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn-sc btn-gold w-full">Open Executive Console</button>
+      </form>
+
+      <p id="login-error" class="hidden text-xs text-[#f5b3be] bg-[#d6566b]/15 border border-[#d6566b]/30 rounded-lg px-3.5 py-2.5 m-0"></p>
+
+      <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-[#8a94a6]">
+        <a href="index.html" class="hover:text-[#e5cc99]">← Storefront</a>
+        <a href="cctvs.html" class="hover:text-[#e5cc99]">CCTV Showcase →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXECUTIVE DASHBOARD SHELL -->
+  <div id="dashboard" class="hidden admin-shell">
+
+    <!-- Sidebar -->
+    <aside class="admin-sidebar hidden lg:flex flex-col p-5 sticky top-0 h-screen">
+      <div class="flex items-center gap-3 px-1 pb-5 border-b border-white/10">
+        <div class="h-10 w-10 rounded-xl overflow-hidden border border-[#d7be89]/40 bg-white shrink-0">
+          <img src="https://i.ibb.co/Xf9yV8WC/sc-logo.jpg" alt="" class="w-full h-full object-cover" />
+        </div>
+        <div class="leading-tight min-w-0">
+          <span class="block font-serif text-xl font-semibold text-white truncate">Super Computers</span>
+          <span class="block text-[10px] uppercase tracking-[0.18em] text-[#d7be89]">Admin Console</span>
+        </div>
+      </div>
+
+      <nav class="mt-5 flex-1 space-y-1.5 overflow-y-auto no-scrollbar" aria-label="Admin sections">
+        <p class="px-3 text-[10px] uppercase tracking-[0.18em] text-[#6d7890] font-semibold mb-1.5">Catalog</p>
+        <button id="side-btn-cctvs" type="button" class="side-nav-btn is-active" onclick="switchTab('cctvs')">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10l12-4 3 6-12 4-3-6zm15-1l3-1v6l-3-1M7 16l-1 4h6"/></svg>
+            CCTV Catalog
+          </span>
+          <span id="side-count-cctvs" class="side-count">0</span>
+        </button>
+        <button id="side-btn-products" type="button" class="side-nav-btn" onclick="switchTab('products')">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+            Shop Products
+          </span>
+          <span id="side-count-products" class="side-count">0</span>
+        </button>
+
+        <p class="px-3 pt-4 text-[10px] uppercase tracking-[0.18em] text-[#6d7890] font-semibold mb-1.5">Operations</p>
+        <button id="side-btn-quotations" type="button" class="side-nav-btn" onclick="switchTab('quotations')">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 0 1 2-2zm3 6h4m-4 4h6"/></svg>
+            Quotations / Bills
+          </span>
+          <span id="side-count-quotations" class="side-count">0</span>
+        </button>
+        <button id="side-btn-bookings" type="button" class="side-nav-btn" onclick="switchTab('bookings')">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Repair Bookings
+          </span>
+          <span id="side-count-bookings" class="side-count">0</span>
+        </button>
+        <button id="side-btn-c2c" type="button" class="side-nav-btn" onclick="switchTab('c2c')">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+            Card-to-Cash
+          </span>
+          <span id="side-count-c2c" class="side-count">0</span>
+        </button>
+        <button id="side-btn-csc" type="button" class="side-nav-btn" onclick="switchTab('csc')">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M7 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2z"/></svg>
+            CSC Seva
+          </span>
+          <span id="side-count-csc" class="side-count">0</span>
+        </button>
+        <button id="side-btn-contact" type="button" class="side-nav-btn" onclick="switchTab('contact')">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Messages
+          </span>
+          <span id="side-count-contact" class="side-count">0</span>
+        </button>
+      </nav>
+
+      <div class="pt-4 border-t border-white/10 space-y-2">
+        <a href="cctvs.html" target="_blank" rel="noopener" class="btn-sc btn-secondary btn-sc-sm w-full">Open Live CCTV Page ↗</a>
+        <a href="index.html" target="_blank" rel="noopener" class="btn-sc btn-secondary btn-sc-sm w-full">Open Storefront ↗</a>
+        <button type="button" onclick="logout()" class="btn-sc btn-danger btn-sc-sm w-full">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sc-header sticky top-0 z-30">
+        <div class="px-5 md:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h1 id="topbar-title" class="text-2xl md:text-[28px] font-semibold m-0 leading-none">CCTV Catalog Manager</h1>
+                <span id="preview-badge" class="hidden badge-sc badge-gold" style="font-size:10px;">Preview Mode</span>
+              </div>
+              <p id="topbar-sub" class="text-xs text-[#8a94a6] m-0 mt-1">Upload, edit, delete, and drag-to-rank your CP Plus, Hikvision &amp; Trueview cameras.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="loadAll()" class="btn-sc btn-secondary btn-sc-sm">⟳ Sync</button>
+            <a href="cctvs.html" target="_blank" rel="noopener" class="lg:hidden btn-sc btn-secondary btn-sc-sm">Live Site</a>
+            <button type="button" onclick="openPrimaryAdd()" class="btn-sc btn-gold btn-sc-sm" id="topbar-add-btn">+ Upload CCTV</button>
+            <button type="button" onclick="logout()" class="lg:hidden btn-sc btn-danger btn-sc-sm">Exit</button>
+          </div>
+        </div>
+
+        <!-- Mobile Section Tabs -->
+        <div class="lg:hidden px-4 pb-2 flex gap-1 overflow-x-auto no-scrollbar border-t border-white/5 pt-2">
+          <button type="button" data-mtab="cctvs" class="sc-tab is-active" onclick="switchTab('cctvs')">CCTVs</button>
+          <button type="button" data-mtab="products" class="sc-tab" onclick="switchTab('products')">Products</button>
+          <button type="button" data-mtab="quotations" class="sc-tab" onclick="switchTab('quotations')">Quotations</button>
+          <button type="button" data-mtab="bookings" class="sc-tab" onclick="switchTab('bookings')">Bookings</button>
+          <button type="button" data-mtab="c2c" class="sc-tab" onclick="switchTab('c2c')">C2C</button>
+          <button type="button" data-mtab="csc" class="sc-tab" onclick="switchTab('csc')">CSC</button>
+          <button type="button" data-mtab="contact" class="sc-tab" onclick="switchTab('contact')">Messages</button>
+        </div>
+      </header>
+
+      <!-- Workspace -->
+      <main class="px-5 md:px-8 py-6 md:py-8 space-y-6 flex-1 max-w-[1440px] w-full mx-auto">
+
+        <!-- KPI Strip -->
+        <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5" aria-label="Dashboard summary metrics">
+          <div id="kpi-cctvs" class="sc-card kpi-card is-highlight p-4 cursor-pointer" onclick="switchTab('cctvs')">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] uppercase tracking-[0.15em] text-[#e5cc99] font-semibold">CCTVs</span>
+              <span id="kpi-cctvs-vis" class="text-[10px] text-[#8ce0bf] tabular-nums">– live</span>
+            </div>
+            <p id="sum-cctvs" class="font-serif text-3xl font-semibold text-white tabular-nums mt-2 mb-0">–</p>
+            <p class="text-[11px] text-[#8a94a6] mt-0.5 m-0">Priority ordered</p>
+          </div>
+          <div id="kpi-products" class="sc-card kpi-card p-4 cursor-pointer" onclick="switchTab('products')">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] uppercase tracking-[0.15em] text-[#8a94a6] font-semibold">Products</span>
+              <span id="kpi-prod-low" class="text-[10px] text-[#f2cf8b] tabular-nums"></span>
+            </div>
+            <p id="sum-products" class="font-serif text-3xl font-semibold text-white tabular-nums mt-2 mb-0">–</p>
+            <p class="text-[11px] text-[#8a94a6] mt-0.5 m-0">Shop inventory</p>
+          </div>
+          <div id="kpi-quotations" class="sc-card kpi-card p-4 cursor-pointer" onclick="switchTab('quotations')" style="border-color:rgba(215,190,137,0.32);">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] uppercase tracking-[0.15em] text-[#e5cc99] font-semibold">Quotations</span>
+              <span id="kpi-qt-pending" class="text-[10px] text-[#f2cf8b] tabular-nums"></span>
+            </div>
+            <p id="sum-quotations" class="font-serif text-3xl font-semibold text-white tabular-nums mt-2 mb-0">–</p>
+            <p class="text-[11px] text-[#8a94a6] mt-0.5 m-0">Invoices &amp; quotes</p>
+          </div>
+          <div id="kpi-bookings" class="sc-card kpi-card p-4 cursor-pointer" onclick="switchTab('bookings')">
+            <span class="text-[10px] uppercase tracking-[0.15em] text-[#8a94a6] font-semibold">Bookings</span>
+            <p id="sum-bookings" class="font-serif text-3xl font-semibold text-white tabular-nums mt-2 mb-0">–</p>
+            <p class="text-[11px] text-[#8a94a6] mt-0.5 m-0">Repair &amp; surveys</p>
+          </div>
+          <div id="kpi-c2c" class="sc-card kpi-card p-4 cursor-pointer" onclick="switchTab('c2c')">
+            <span class="text-[10px] uppercase tracking-[0.15em] text-[#8a94a6] font-semibold">Card-to-Cash</span>
+            <p id="sum-c2c" class="font-serif text-3xl font-semibold text-white tabular-nums mt-2 mb-0">–</p>
+            <p class="text-[11px] text-[#8a94a6] mt-0.5 m-0">Slot requests</p>
+          </div>
+          <div id="kpi-csc" class="sc-card kpi-card p-4 cursor-pointer" onclick="switchTab('csc')">
+            <span class="text-[10px] uppercase tracking-[0.15em] text-[#8a94a6] font-semibold">CSC Seva</span>
+            <p id="sum-csc" class="font-serif text-3xl font-semibold text-white tabular-nums mt-2 mb-0">–</p>
+            <p class="text-[11px] text-[#8a94a6] mt-0.5 m-0">Appointments</p>
+          </div>
+          <div id="kpi-contact" class="sc-card kpi-card p-4 cursor-pointer" onclick="switchTab('contact')">
+            <span class="text-[10px] uppercase tracking-[0.15em] text-[#8a94a6] font-semibold">Messages</span>
+            <p id="sum-contact" class="font-serif text-3xl font-semibold text-white tabular-nums mt-2 mb-0">–</p>
+            <p class="text-[11px] text-[#8a94a6] mt-0.5 m-0">Customer leads</p>
+          </div>
+        </section>
+
+        <!-- ==================== CCTV CATALOG TAB ==================== -->
+        <section id="tab-cctvs" class="tab-section space-y-4">
+          <!-- Advanced Toolbar -->
+          <div class="sc-card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
+              <input id="cctv-admin-search" type="search" class="sc-input flex-1 min-w-[200px]" placeholder="Search model, title, resolution…" oninput="renderCctvs()" />
+              <select id="cctv-admin-brand" class="sc-select sm:w-40" onchange="renderCctvs()">
+                <option value="all">All Brands</option>
+                <option value="cp plus">CP Plus</option>
+                <option value="hikvision">Hikvision</option>
+                <option value="trueview">Trueview</option>
+                <option value="dahua">Dahua</option>
+              </select>
+              <select id="cctv-admin-type" class="sc-select sm:w-40" onchange="renderCctvs()">
+                <option value="all">All Types</option>
+                <option value="dome">Dome</option>
+                <option value="bullet">Bullet</option>
+                <option value="ptz">PTZ</option>
+                <option value="wifi">Wi-Fi</option>
+                <option value="nvr_dvr">NVR / DVR</option>
+                <option value="kit">Complete Kit</option>
+                <option value="accessory">Accessory</option>
+              </select>
+              <select id="cctv-admin-vis" class="sc-select sm:w-36" onchange="renderCctvs()">
+                <option value="all">All Status</option>
+                <option value="visible">Visible Only</option>
+                <option value="hidden">Hidden Only</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="inline-flex rounded-xl border border-white/10 bg-[#0b101b]/70 p-0.5">
+                <button id="cctv-view-grid" type="button" class="view-toggle-btn is-active" onclick="setCctvView('grid')">Grid</button>
+                <button id="cctv-view-table" type="button" class="view-toggle-btn" onclick="setCctvView('table')">Table / Drag</button>
+              </div>
+              <button id="btn-save-order" type="button" onclick="saveCctvOrderFromInputs()" class="hidden btn-sc btn-secondary btn-sc-sm">Save Ranks</button>
+              <button type="button" onclick="openCctvPanel(null)" class="btn-sc btn-gold btn-sc-sm">+ Upload Camera</button>
+            </div>
+          </div>
+
+          <p class="text-xs text-[#8a94a6] m-0 flex flex-wrap items-center justify-between gap-2">
+            <span>Tip: Priority <strong class="text-[#e5cc99]">#1</strong> becomes the Hero Spotlight on the live CCTV page. Switch to <strong class="text-[#cfd5e1]">Table / Drag</strong> view to drag rows into order.</span>
+            <span id="cctv-result-count" class="tabular-nums text-[#cfd5e1]"></span>
+          </p>
+
+          <!-- Card Grid View -->
+          <div id="cctv-grid-view" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+
+          <!-- Table / Drag-Reorder View -->
+          <div id="cctv-table-view" class="hidden sc-card p-1">
+            <div class="sc-table-wrap border-0">
+              <table class="sc-table">
+                <thead>
+                  <tr>
+                    <th style="width:76px;">Drag</th>
+                    <th style="width:82px;">Rank</th>
+                    <th>CCTV System</th>
+                    <th>Brand / Type</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Visible</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="cctv-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SHOP PRODUCTS TAB ==================== -->
+        <section id="tab-products" class="tab-section hidden space-y-4">
+          <div class="sc-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
+              <input id="prod-admin-search" type="search" class="sc-input flex-1 min-w-[200px]" placeholder="Search products…" oninput="renderProducts()" />
+              <select id="prod-admin-cat" class="sc-select sm:w-44" onchange="renderProducts()">
+                <option value="all">All Categories</option>
+                <option value="computers">Computers</option>
+                <option value="mobiles">Mobiles</option>
+                <option value="accessories">Accessories</option>
+                <option value="other">Other</option>
+              </select>
+              <select id="prod-admin-vis" class="sc-select sm:w-36" onchange="renderProducts()">
+                <option value="all">All Status</option>
+                <option value="visible">Visible Only</option>
+                <option value="hidden">Hidden Only</option>
+                <option value="low">Low Stock (≤5)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="inline-flex rounded-xl border border-white/10 bg-[#0b101b]/70 p-0.5">
+                <button id="prod-view-grid" type="button" class="view-toggle-btn is-active" onclick="setProdView('grid')">Grid</button>
+                <button id="prod-view-table" type="button" class="view-toggle-btn" onclick="setProdView('table')">Table</button>
+              </div>
+              <button type="button" onclick="openProductPanel(null)" class="btn-sc btn-gold btn-sc-sm">+ Add Product</button>
+            </div>
+          </div>
+
+          <div id="prod-grid-view" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+
+          <div id="prod-table-view" class="hidden sc-card p-1">
+            <div class="sc-table-wrap border-0">
+              <table class="sc-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Offer</th>
+                    <th>Stock</th>
+                    <th>Visible</th>
+                    <th>Updated</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="product-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== QUOTATIONS / TAX INVOICE TAB ==================== -->
+        <section id="tab-quotations" class="tab-section hidden space-y-4">
+          <div class="sc-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2.5 flex-1">
+              <input id="qt-search" type="search" class="sc-input flex-1 min-w-[200px]" placeholder="Search customer, phone, invoice no, quote ID…" oninput="renderQuotations()" />
+              <select id="qt-type-filter" class="sc-select sm:w-44" onchange="renderQuotations()">
+                <option value="all">All Documents</option>
+                <option value="Quotation">Quotations</option>
+                <option value="Sales Invoice">Sales Invoices</option>
+              </select>
+              <select id="qt-status-filter" class="sc-select sm:w-40" onchange="renderQuotations()">
+                <option value="all">All Status</option>
+                <option value="Requested">Requested</option>
+                <option value="Quoted">Quoted</option>
+                <option value="Approved">Approved</option>
+                <option value="Invoiced">Invoiced</option>
+              </select>
+            </div>
+            <button type="button" onclick="openQuotationPanel(null)" class="btn-sc btn-gold btn-sc-sm shrink-0">+ New Quotation / Invoice</button>
+          </div>
+
+          <p class="text-xs text-[#8a94a6] m-0">
+            Every customer quotation request arrives here &amp; on WhatsApp. Click <strong class="text-[#e5cc99]">Open / PDF</strong> to edit items, preview your exact <strong>SUPER COMPUTERS</strong> Quotation or Sales Invoice format, download PDF, or share on WhatsApp.
+          </p>
+
+          <div class="sc-card p-1">
+            <div class="sc-table-wrap border-0">
+              <table class="sc-table">
+                <thead>
+                  <tr>
+                    <th>No / ID</th>
+                    <th>Type</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Items</th>
+                    <th>Total / Balance</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="quotation-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== BOOKINGS TAB ==================== -->
+        <section id="tab-bookings" class="tab-section hidden space-y-4">
+          <div class="sc-card p-1">
+            <div class="sc-table-wrap border-0">
+              <table class="sc-table">
+                <thead>
+                  <tr>
+                    <th>Created</th>
+                    <th>Ticket ID</th>
+                    <th>Device</th>
+                    <th>Slot</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Estimate (₹)</th>
+                    <th>Final (₹)</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="booking-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== C2C TAB ==================== -->
+        <section id="tab-c2c" class="tab-section hidden space-y-5">
+          <!-- Editable Card-to-Cash Commission Charges -->
+          <div class="sc-card p-5 space-y-4" style="border-color:rgba(215,190,137,0.30);">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p class="eyebrow mb-0.5">Live Pricing Control</p>
+                <h2 class="text-2xl font-semibold m-0">Card-to-Cash Commission Charges</h2>
+                <p class="text-xs text-[#8a94a6] m-0 mt-0.5">Changes update the live customer storefront immediately.</p>
+              </div>
+              <button type="button" onclick="saveC2cRates()" class="btn-sc btn-gold btn-sc-sm shrink-0">Save Card Charges</button>
+            </div>
+
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div>
+                <label class="sc-label" for="rate-visa">VISA Charge (%)</label>
+                <input id="rate-visa" type="number" min="0" max="25" step="0.1" value="2" class="sc-input tabular-nums" oninput="renderC2cRatePreview()" />
+                <p id="prev-visa" class="text-[11px] text-[#e5cc99] m-0 mt-1 tabular-nums">On ₹10,000 → ₹200 fee</p>
+              </div>
+              <div>
+                <label class="sc-label" for="rate-mc">MasterCard Charge (%)</label>
+                <input id="rate-mc" type="number" min="0" max="25" step="0.1" value="2.3" class="sc-input tabular-nums" oninput="renderC2cRatePreview()" />
+                <p id="prev-mc" class="text-[11px] text-[#e5cc99] m-0 mt-1 tabular-nums">On ₹10,000 → ₹230 fee</p>
+              </div>
+              <div>
+                <label class="sc-label" for="rate-rupay">RuPay Charge (%)</label>
+                <input id="rate-rupay" type="number" min="0" max="25" step="0.1" value="2.3" class="sc-input tabular-nums" oninput="renderC2cRatePreview()" />
+                <p id="prev-rupay" class="text-[11px] text-[#e5cc99] m-0 mt-1 tabular-nums">On ₹10,000 → ₹230 fee</p>
+              </div>
+              <div>
+                <label class="sc-label" for="rate-note">Customer Note</label>
+                <input id="rate-note" type="text" class="sc-input" placeholder="Instant payout with valid KYC." />
+                <p class="text-[11px] text-[#8a94a6] m-0 mt-1">Shown on Home &amp; C2C page</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="sc-card p-1">
+            <div class="sc-table-wrap border-0">
+              <table class="sc-table">
+                <thead>
+                  <tr>
+                    <th>Created</th>
+                    <th>Ref ID</th>
+                    <th>Brand</th>
+                    <th>Amount</th>
+                    <th>Name</th>
+                    <th>Phone &amp; Reply</th>
+                  </tr>
+                </thead>
+                <tbody id="c2c-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== CSC TAB ==================== -->
+        <section id="tab-csc" class="tab-section hidden space-y-4">
+          <div class="sc-card p-1">
+            <div class="sc-table-wrap border-0">
+              <table class="sc-table">
+                <thead>
+                  <tr>
+                    <th>Created</th>
+                    <th>Token</th>
+                    <th>Service</th>
+                    <th>Date</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Notes &amp; Reply</th>
+                  </tr>
+                </thead>
+                <tbody id="csc-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== CONTACT TAB ==================== -->
+        <section id="tab-contact" class="tab-section hidden space-y-4">
+          <div class="sc-card p-1">
+            <div class="sc-table-wrap border-0">
+              <table class="sc-table">
+                <thead>
+                  <tr>
+                    <th>Created</th>
+                    <th>Ref ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Subject</th>
+                    <th>Message &amp; Reply</th>
+                  </tr>
+                </thead>
+                <tbody id="contact-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER BACKDROP -->
+  <div id="panel-backdrop" class="sc-backdrop" onclick="closeAllPanels()"></div>
+
+  <!-- CCTV UPLOAD / EDIT SLIDE-OVER -->
+  <aside id="cctv-panel" class="sc-drawer" aria-label="Upload or edit CCTV camera">
+    <div class="px-6 py-5 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <p class="eyebrow mb-0.5">Priority Camera Upload</p>
+        <h2 id="cctv-panel-title" class="text-2xl font-semibold m-0">Upload CCTV System</h2>
+      </div>
+      <button type="button" onclick="closeAllPanels()" class="btn-sc btn-secondary btn-sc-sm">Close</button>
+    </div>
+
+    <form id="cctv-form" onsubmit="saveCctv(event)" class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+      <input type="hidden" id="cctv-id" />
+
+      <!-- Live Mini Card Preview -->
+      <div class="drawer-preview flex items-center gap-3.5 p-3">
+        <img id="cctv-live-img" src="https://placehold.co/160x100/151f33/e5cc99?text=Camera" alt="" class="w-24 h-16 rounded-lg object-cover bg-[#151f33] border border-white/10 shrink-0" />
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span id="cctv-live-prio" class="badge-sc badge-gold" style="padding:2px 7px;font-size:10px;">Priority #1</span>
+            <span id="cctv-live-brand" class="text-[10px] uppercase tracking-wider text-[#9aa4b6]">BRAND</span>
+          </div>
+          <p id="cctv-live-title" class="font-serif text-lg text-white m-0 truncate">Camera Title Preview</p>
+          <p id="cctv-live-price" class="text-xs text-[#e5cc99] m-0 tabular-nums font-semibold">₹0</p>
+        </div>
+      </div>
+
+      <!-- Priority Control -->
+      <div class="rounded-xl border border-[#d7be89]/30 bg-[#d7be89]/[0.06] p-4 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <label class="sc-label m-0" for="cctv-priority" style="color:#e5cc99;">Display Priority Rank *</label>
+            <p class="text-[11px] text-[#b4bfd3] m-0 mt-0.5">1 appears first &amp; fills the Spotlight banner.</p>
+          </div>
+          <input id="cctv-priority" type="number" min="1" max="999" value="1" required class="sc-input w-24 text-center font-semibold tabular-nums" oninput="updateCctvLivePreview()" />
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="badge-sc badge-gold cursor-pointer" onclick="setPriorityPreset(1)">1 · Spotlight</button>
+          <button type="button" class="badge-sc badge-royal cursor-pointer" onclick="setPriorityPreset(2)">2 · High</button>
+          <button type="button" class="badge-sc badge-royal cursor-pointer" onclick="setPriorityPreset(5)">5 · Standard</button>
+          <button type="button" class="badge-sc badge-royal cursor-pointer" onclick="setPriorityPreset(10)">10 · Low</button>
+        </div>
+        <div class="flex flex-wrap gap-5 pt-1 text-xs text-[#cfd5e1]">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="cctv-featured" type="checkbox" class="accent-[#c09a56]" />
+            <span>Featured Signature</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="cctv-visible" type="checkbox" checked class="accent-[#c09a56]" />
+            <span>Visible on Website</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Image Upload -->
+      <div class="space-y-2">
+        <label class="sc-label m-0">Product Photo (Upload or URL)</label>
+        <div id="cctv-dropzone" class="sc-dropzone">
+          <input id="cctv-file-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          <div id="cctv-preview-wrap" class="hidden mb-2 flex flex-col items-center gap-1.5">
+            <img id="cctv-preview-img" src="" alt="Upload preview" class="h-28 w-auto rounded-lg object-cover border border-white/15" />
+            <button type="button" id="cctv-clear-img" class="text-[11px] text-[#f5b3be] hover:underline">Remove photo</button>
+          </div>
+          <p class="text-xs text-[#cfd5e1] m-0 font-medium">Click or drag &amp; drop photo here</p>
+          <p class="text-[11px] text-[#8a94a6] m-0 mt-0.5">Auto-compressed PNG / JPG / WebP</p>
+        </div>
+        <input id="cctv-image-url" type="text" class="sc-input text-xs" placeholder="…or paste /images/... or https:// URL" />
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3.5">
+        <div class="sm:col-span-2">
+          <label class="sc-label" for="cctv-title">Title / Package Name *</label>
+          <input id="cctv-title" class="sc-input" placeholder="e.g., CP Plus 4MP Full Color Bullet Camera" required oninput="updateCctvLivePreview()" />
+        </div>
+        <div>
+          <label class="sc-label" for="cctv-brand">Brand</label>
+          <input id="cctv-brand" class="sc-input" placeholder="CP Plus, Hikvision, Trueview…" list="cctv-brand-list" oninput="updateCctvLivePreview()" />
+          <datalist id="cctv-brand-list">
+            <option value="CP Plus"></option>
+            <option value="Hikvision"></option>
+            <option value="Trueview"></option>
+            <option value="Dahua"></option>
+            <option value="TP-Link Tapo"></option>
+          </datalist>
+        </div>
+        <div>
+          <label class="sc-label" for="cctv-model">Model Code</label>
+          <input id="cctv-model" class="sc-input" placeholder="e.g., CP-GPC-TA40L2" />
+        </div>
+        <div>
+          <label class="sc-label" for="cctv-type">Camera Type *</label>
+          <select id="cctv-type" class="sc-select" required>
+            <option value="dome">Dome Camera</option>
+            <option value="bullet">Bullet Camera</option>
+            <option value="ptz">PTZ Camera</option>
+            <option value="wifi">Wi-Fi Camera</option>
+            <option value="nvr_dvr">NVR / DVR Recorder</option>
+            <option value="kit">Complete CCTV Kit</option>
+            <option value="accessory">Accessory / HDD / Cable</option>
+          </select>
+        </div>
+        <div>
+          <label class="sc-label" for="cctv-resolution">Resolution</label>
+          <input id="cctv-resolution" class="sc-input" placeholder="4MP 2K / 8MP 4K" />
+        </div>
+        <div>
+          <label class="sc-label" for="cctv-night">Night Vision</label>
+          <input id="cctv-night" class="sc-input" placeholder="Color Night 30m" />
+        </div>
+        <div>
+          <label class="sc-label" for="cctv-conn">Connectivity</label>
+          <input id="cctv-conn" class="sc-input" placeholder="IP PoE / HD Analog / 4G" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="sc-label" for="cctv-price">Price (₹) *</label>
+          <input id="cctv-price" type="number" min="0" step="1" class="sc-input tabular-nums" required oninput="updateCctvLivePreview()" />
+        </div>
+        <div>
+          <label class="sc-label" for="cctv-offer">Offer % (0–90)</label>
+          <input id="cctv-offer" type="number" min="0" max="90" step="1" class="sc-input tabular-nums" placeholder="0" oninput="updateCctvLivePreview()" />
+        </div>
+        <div>
+          <label class="sc-label" for="cctv-stock">Stock</label>
+          <input id="cctv-stock" type="number" min="0" step="1" class="sc-input tabular-nums" placeholder="0" />
+        </div>
+      </div>
+
+      <div>
+        <label class="sc-label" for="cctv-warranty">Warranty</label>
+        <input id="cctv-warranty" class="sc-input" value="2 Years Warranty" />
+      </div>
+      <div>
+        <label class="sc-label" for="cctv-desc">Description</label>
+        <textarea id="cctv-desc" rows="2" class="sc-textarea" placeholder="Short summary displayed on the card and spec sheet…"></textarea>
+      </div>
+      <div>
+        <label class="sc-label" for="cctv-specs">Key Specs (one per line or comma separated)</label>
+        <textarea id="cctv-specs" rows="3" class="sc-textarea" placeholder="IP67 Weatherproof&#10;Built-in Audio Mic&#10;Mobile App Live View"></textarea>
+      </div>
+
+      <div class="pt-3 pb-4 flex items-center justify-between gap-2.5 border-t border-white/10">
+        <button id="cctv-panel-delete-btn" type="button" class="hidden btn-sc btn-danger btn-sc-sm">Delete</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" onclick="closeAllPanels()" class="btn-sc btn-secondary btn-sc-sm">Cancel</button>
+          <button type="submit" class="btn-sc btn-gold">Save CCTV</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+
+  <!-- PRODUCT EDIT SLIDE-OVER -->
+  <aside id="product-panel" class="sc-drawer" aria-label="Add or edit product">
+    <div class="px-6 py-5 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <p class="eyebrow mb-0.5">Shop Inventory</p>
+        <h2 id="product-panel-title" class="text-2xl font-semibold m-0">New Product</h2>
+      </div>
+      <button type="button" onclick="closeAllPanels()" class="btn-sc btn-secondary btn-sc-sm">Close</button>
+    </div>
+
+    <form id="product-form" onsubmit="saveProduct(event)" class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+      <input type="hidden" id="prod-id" />
+      <div class="grid sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="sc-label" for="prod-title">Product Title *</label>
+          <input id="prod-title" class="sc-input" required placeholder="e.g., WD Purple 1TB Surveillance HDD" />
+        </div>
+        <div>
+          <label class="sc-label" for="prod-category">Category *</label>
+          <select id="prod-category" class="sc-select" required>
+            <option value="computers">Computers</option>
+            <option value="mobiles">Mobiles</option>
+            <option value="accessories">Accessories</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="sc-label" for="prod-description">Description</label>
+        <textarea id="prod-description" rows="2" class="sc-textarea" placeholder="Short product description…"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div>
+          <label class="sc-label" for="prod-price">Price (₹) *</label>
+          <input id="prod-price" type="number" min="0" step="1" class="sc-input tabular-nums" required />
+        </div>
+        <div>
+          <label class="sc-label" for="prod-offer-percentage">Offer % (0–90)</label>
+          <input id="prod-offer-percentage" type="number" min="0" max="90" step="1" class="sc-input tabular-nums" placeholder="0" />
+        </div>
+        <div>
+          <label class="sc-label" for="prod-stock">Stock</label>
+          <input id="prod-stock" type="number" min="0" step="1" class="sc-input tabular-nums" placeholder="0" />
+        </div>
+        <div>
+          <label class="sc-label" for="prod-offer-expiry">Offer Expiry</label>
+          <input id="prod-offer-expiry" type="date" class="sc-input" />
+        </div>
+      </div>
+
+      <label class="inline-flex items-center gap-2 text-xs text-[#cfd5e1] cursor-pointer">
+        <input id="prod-hide" type="checkbox" class="accent-[#c09a56]" />
+        <span>Hide this product from customer shop</span>
+      </label>
+
+      <!-- Drag-drop upload for product photos too -->
+      <div class="space-y-2">
+        <label class="sc-label m-0">Product Images (Upload or Paste URL)</label>
+        <div id="prod-dropzone" class="sc-dropzone" style="padding:14px;">
+          <input id="prod-file-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          <p class="text-xs text-[#cfd5e1] m-0 font-medium">Click or drop image file to add</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="prod-image-input" class="sc-input text-xs" placeholder="Or paste https:// or /images/... URL" />
+          <button type="button" onclick="addProductImage()" class="btn-sc btn-secondary btn-sc-sm shrink-0">Add</button>
+        </div>
+        <div id="prod-images-chips" class="flex flex-wrap gap-2 mt-2"></div>
+      </div>
+
+      <div id="prod-history-block" class="hidden pt-3 border-t border-white/10">
+        <p class="text-[11px] uppercase tracking-wider text-[#8a94a6] font-semibold mb-1.5">Recent Price History</p>
+        <ul id="prod-history-list" class="space-y-1 text-xs text-[#cfd5e1] list-none p-0 m-0"></ul>
+      </div>
+
+      <div class="pt-3 pb-4 flex items-center justify-between gap-2.5 border-t border-white/10">
+        <button id="prod-panel-delete-btn" type="button" class="hidden btn-sc btn-danger btn-sc-sm">Delete</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" onclick="closeAllPanels()" class="btn-sc btn-secondary btn-sc-sm">Cancel</button>
+          <button type="submit" class="btn-sc btn-gold">Save Product</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+
+  <!-- QUOTATION / SALES INVOICE / TAX INVOICE STUDIO (Exact SUPER COMPUTERS Format) -->
+  <aside id="quotation-panel" class="sc-drawer sc-drawer-xl" aria-label="Quotation and Invoice Studio">
+    <div class="px-5 py-3.5 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="min-w-0">
+        <p class="eyebrow mb-0.5">Official SUPER COMPUTERS Format</p>
+        <h2 id="qt-panel-title" class="text-xl font-semibold m-0 truncate">Quotation / Sales Invoice</h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="qt-convert-btn" type="button" onclick="convertToSalesInvoice()" class="btn-sc btn-secondary btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">→ Sales Invoice</button>
+        <button type="button" onclick="downloadQuotationPdf()" class="btn-sc btn-secondary btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">Download PDF</button>
+        <button type="button" onclick="printCurrentQuotation()" class="btn-sc btn-secondary btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">Print</button>
+        <button id="qt-wa-pdf-btn" type="button" onclick="shareQuotationPdfWhatsApp()" class="btn-sc btn-gold btn-sc-sm" style="padding:7px 13px;font-size:11.5px;">Share PDF on WhatsApp →</button>
+        <button type="button" onclick="closeAllPanels()" class="btn-sc btn-danger btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">Close</button>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 md:p-6">
+      <div class="grid xl:grid-cols-12 gap-6 items-start">
+        <!-- Left Editor Column -->
+        <form id="qt-form" onsubmit="saveQuotation(event)" class="xl:col-span-6 space-y-4">
+          <input type="hidden" id="qt-db-id" />
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="sc-label" for="qt-doc-type">Document</label>
+              <select id="qt-doc-type" class="sc-select" onchange="renderQuotationPaper()">
+                <option value="Quotation">Quotation</option>
+                <option value="Sales Invoice">Sales Invoice</option>
+              </select>
+            </div>
+            <div>
+              <label class="sc-label" for="qt-inv-no">Invoice / Quote No</label>
+              <input id="qt-inv-no" class="sc-input tabular-nums" placeholder="32" oninput="renderQuotationPaper()" />
+            </div>
+            <div>
+              <label class="sc-label" for="qt-date">Date</label>
+              <input id="qt-date" class="sc-input tabular-nums" placeholder="26-12-2026" oninput="renderQuotationPaper()" />
+            </div>
+            <div>
+              <label class="sc-label" for="qt-status">Status</label>
+              <select id="qt-status" class="sc-select">
+                <option value="Requested">Requested</option>
+                <option value="Quoted">Quoted</option>
+                <option value="Approved">Approved</option>
+                <option value="Invoiced">Invoiced</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="sc-label" for="qt-cust-name">Bill To (Name) *</label>
+              <input id="qt-cust-name" class="sc-input" required placeholder="e.g., Suresh Anna PC" oninput="renderQuotationPaper()" />
+            </div>
+            <div>
+              <label class="sc-label" for="qt-cust-phone">Contact No (WhatsApp) *</label>
+              <input id="qt-cust-phone" class="sc-input tabular-nums" required placeholder="9160420844" oninput="renderQuotationPaper()" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="sc-label" for="qt-cust-address">Address (optional)</label>
+              <input id="qt-cust-address" class="sc-input" placeholder="Galiveedu" oninput="renderQuotationPaper()" />
+            </div>
+          </div>
+
+          <!-- Line Items Editor -->
+          <div class="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="sc-label m-0" style="color:#e5cc99;">Items / Particulars</span>
+              <button type="button" onclick="addQtItemRow()" class="btn-sc btn-secondary" style="padding:4px 10px;font-size:11px;">+ Add Item Row</button>
+            </div>
+            <div id="qt-items-editor" class="space-y-2"></div>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label class="sc-label" for="qt-received">Received (₹)</label>
+              <input id="qt-received" type="number" min="0" step="0.01" value="0" class="sc-input tabular-nums" oninput="renderQuotationPaper()" />
+            </div>
+            <div>
+              <label class="sc-label" for="qt-payment-mode">Payment Mode</label>
+              <select id="qt-payment-mode" class="sc-select" onchange="renderQuotationPaper()">
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Credit / Partial">Credit / Partial</option>
+              </select>
+            </div>
+            <div>
+              <label class="sc-label" for="qt-reply">Short Note (optional)</label>
+              <input id="qt-reply" class="sc-input" placeholder="Valid for 7 days" />
+            </div>
+          </div>
+
+          <div>
+            <label class="sc-label" for="qt-terms">Terms &amp; Conditions</label>
+            <textarea id="qt-terms" rows="3" class="sc-textarea text-xs" oninput="renderQuotationPaper()"></textarea>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <button id="qt-delete-btn" type="button" class="hidden btn-sc btn-danger btn-sc-sm">Delete</button>
+            <div class="flex gap-2 ml-auto">
+              <button type="button" onclick="closeAllPanels()" class="btn-sc btn-secondary btn-sc-sm">Cancel</button>
+              <button type="submit" class="btn-sc btn-gold">Save Quotation</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Right Live Exact Invoice Preview -->
+        <div class="xl:col-span-6 space-y-2">
+          <div class="flex items-center justify-between text-xs text-[#e5cc99]">
+            <span class="uppercase tracking-[0.14em] font-semibold">Live Official Format Preview</span>
+            <span class="text-[#8a94a6]">Matches your Vyapar template</span>
+          </div>
+          <div id="qt-paper-preview" class="sc-invoice-paper overflow-x-auto"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PDF WhatsApp Guided Share Modal -->
+  <div id="pdf-share-overlay" class="sc-modal-overlay" role="dialog" aria-modal="true">
+    <div class="sc-modal text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-full flex items-center justify-center" style="background:rgba(52,168,128,0.18);color:#8ce0bf;">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h3 class="text-2xl font-semibold m-0">PDF Ready for WhatsApp</h3>
+      <p id="pdf-share-msg" class="text-sm text-[#cfd5e1] m-0 leading-relaxed"></p>
+      <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+        <button type="button" onclick="document.getElementById('pdf-share-overlay').classList.remove('is-open')" class="btn-sc btn-secondary btn-sc-sm">Close</button>
+        <a id="pdf-share-wa-link" href="#" target="_blank" rel="noopener" class="btn-sc btn-gold btn-sc-sm" onclick="document.getElementById('pdf-share-overlay').classList.remove('is-open')">Open WhatsApp Chat →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-overlay" class="sc-modal-overlay" role="dialog" aria-modal="true">
+    <div class="sc-modal text-center space-y-4">
+      <h3 class="text-2xl font-semibold m-0">Confirm Delete</h3>
+      <p id="confirm-text" class="text-sm text-[#cfd5e1] m-0"></p>
+      <div class="flex justify-center gap-3 pt-2">
+        <button id="confirm-cancel" type="button" class="btn-sc btn-secondary btn-sc-sm">Cancel</button>
+        <button id="confirm-ok" type="button" class="btn-sc btn-danger btn-sc-sm">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sc-toast" class="sc-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:10000' : '';
+    const STATUSES = ['Pending', 'In Progress', 'Completed', 'Delivered', 'Cancelled'];
+    const CCTV_TYPE_LABELS = {
+      dome: 'Dome', bullet: 'Bullet', ptz: 'PTZ', wifi: 'Wi-Fi',
+      nvr_dvr: 'NVR / DVR', kit: 'Complete Kit', accessory: 'Accessory'
+    };
+    const TAB_META = {
+      cctvs: { title: 'CCTV Catalog Manager', sub: 'Upload, edit, delete, and rank CP Plus, Hikvision & Trueview systems.', addLabel: '+ Upload CCTV' },
+      products: { title: 'Shop Products Manager', sub: 'Add, edit, delete, and control offers across all store categories.', addLabel: '+ Add Product' },
+      quotations: { title: 'Quotations & Sales Invoices', sub: 'Answer customer quotation requests and issue official SUPER COMPUTERS sales invoices.', addLabel: '+ New Quotation' },
+      bookings: { title: 'Repair & Survey Bookings', sub: 'Update ticket status, estimates, and reply directly on WhatsApp.', addLabel: '' },
+      c2c: { title: 'Card-to-Cash Requests', sub: 'Review slot appointments and follow up on WhatsApp.', addLabel: '' },
+      csc: { title: 'CSC Digital Seva', sub: 'Manage citizen appointments and issue tokens.', addLabel: '' },
+      contact: { title: 'Customer Inquiries', sub: 'Respond quickly to website messages via WhatsApp or email.', addLabel: '' }
+    };
+
+    let adminKey = null;
+    let isPreviewMode = false;
+    let activeTab = 'cctvs';
+    let cctvView = 'grid';
+    let prodView = 'grid';
+    let cctvItems = [];
+    let productItems = [];
+    let quotationItems = [];
+    let qtEditorRows = [];
+    let productImages = [];
+    let cctvUploadedDataUrl = '';
+    let dragSrcIndex = null;
+
+    const SC_DEFAULT_TERMS = "Terms & Conditions : Estimation Validity Period 7days Only, you should pay amount 75% before starting work, the 25% amount pays after material delivered, the work is complete we don't return back maintenance only. Without clear amount warranty may be invalid, 1 Year Manufacturing Warranty on described product Mentioned in retail invoice, the service center took 45 days to repair, Warranty does not cover in the case Pandemic Situation, Lockdown Condition, Act of God, Earthquake, Rat Cut, water drop, Physical Damage, Burning Condition etc. No warranty for CCTV Accessories, Mobile APP program. The customer has to Check Daily recording working or not. Service Not Including in Warranty Service complains Maintenance charges Within municipality 500, Within 50KM 1,500, Rupees Call:8688188948,8495098948 All Working Finishing Expertly.";
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function fmtINR(x) { return '₹' + Number(x || 0).toLocaleString('en-IN'); }
+    function fmtDate(d) {
+      if (!d) return '—';
+      const dt = new Date(d);
+      return isNaN(dt.getTime()) ? '—' : dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+    function safeImg(url, fallback = 'https://placehold.co/480x300/151f33/e5cc99?text=Super+Computers') {
+      const s = String(url || '').trim();
+      if (/^https?:\/\//i.test(s) || /^\/?images\/[A-Za-z0-9._-]+$/i.test(s) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s)) {
+        return s.startsWith('images/') ? '/' + s : s;
+      }
+      return fallback;
+    }
+    function waReplyUrl(phone, text) {
+      let digits = String(phone || '').replace(/\D/g, '');
+      if (digits.length === 10) digits = '91' + digits;
+      return `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(text)}`;
+    }
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('sc-toast');
+      el.textContent = msg;
+      el.classList.toggle('is-error', isError);
+      el.classList.add('is-show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('is-show'), 2600);
+    }
+    function showLoading(show) {
+      document.getElementById('loading-overlay').classList.toggle('hidden', !show);
+    }
+    function askConfirm(message, onYes) {
+      const overlay = document.getElementById('confirm-overlay');
+      document.getElementById('confirm-text').textContent = message;
+      overlay.classList.add('is-open');
+      document.getElementById('confirm-cancel').onclick = () => overlay.classList.remove('is-open');
+      document.getElementById('confirm-ok').onclick = () => { overlay.classList.remove('is-open'); onYes(); };
+    }
+    async function apiFetch(path, options = {}) {
+      const headers = Object.assign({ 'x-admin-key': adminKey }, options.headers || {});
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(API_BASE + path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'HTTP ' + res.status);
+      return data;
+    }
+
+    function openPrimaryAdd() {
+      if (activeTab === 'products') openProductPanel(null);
+      else if (activeTab === 'quotations') openQuotationPanel(null);
+      else openCctvPanel(null);
+    }
+
+    function switchTab(name) {
+      activeTab = name;
+      Object.keys(TAB_META).forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+        document.getElementById('side-btn-' + t)?.classList.toggle('is-active', t === name);
+        document.getElementById('kpi-' + t)?.classList.toggle('is-highlight', t === name);
+        document.querySelector(`[data-mtab="${t}"]`)?.classList.toggle('is-active', t === name);
+      });
+      const meta = TAB_META[name];
+      document.getElementById('topbar-title').textContent = meta.title;
+      document.getElementById('topbar-sub').textContent = meta.sub;
+      const addBtn = document.getElementById('topbar-add-btn');
+      if (meta.addLabel) {
+        addBtn.textContent = meta.addLabel;
+        addBtn.classList.remove('hidden');
+      } else {
+        addBtn.classList.add('hidden');
+      }
+    }
+
+    function setCctvView(v) {
+      cctvView = v;
+      document.getElementById('cctv-view-grid').classList.toggle('is-active', v === 'grid');
+      document.getElementById('cctv-view-table').classList.toggle('is-active', v === 'table');
+      document.getElementById('cctv-grid-view').classList.toggle('hidden', v !== 'grid');
+      document.getElementById('cctv-table-view').classList.toggle('hidden', v !== 'table');
+      document.getElementById('btn-save-order').classList.toggle('hidden', v !== 'table');
+    }
+
+    function setProdView(v) {
+      prodView = v;
+      document.getElementById('prod-view-grid').classList.toggle('is-active', v === 'grid');
+      document.getElementById('prod-view-table').classList.toggle('is-active', v === 'table');
+      document.getElementById('prod-grid-view').classList.toggle('hidden', v !== 'grid');
+      document.getElementById('prod-table-view').classList.toggle('hidden', v !== 'table');
+    }
+
+    function closeAllPanels() {
+      document.getElementById('panel-backdrop').classList.remove('is-open');
+      document.getElementById('cctv-panel').classList.remove('is-open');
+      document.getElementById('product-panel').classList.remove('is-open');
+      document.getElementById('quotation-panel').classList.remove('is-open');
+    }
+
+    // ---------- AUTH ----------
+    async function detectPreviewMode() {
+      try {
+        const res = await fetch(API_BASE + '/api/health');
+        const data = await res.json();
+        if (data && data.preview) {
+          isPreviewMode = true;
+          document.getElementById('preview-login-note').classList.remove('hidden');
+          document.getElementById('preview-badge').classList.remove('hidden');
+        }
+      } catch {}
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+      const key = document.getElementById('admin-key-input').value.trim();
+      if (!key) return;
+      adminKey = key;
+      try {
+        showLoading(true);
+        const res = await apiFetch('/api/admin/summary');
+        if (!res.success) throw new Error(res.message || 'Unauthorized');
+        localStorage.setItem('sc_admin_key', adminKey);
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        await loadAll();
+        showToast('Welcome to the Executive Console');
+      } catch (err) {
+        adminKey = null;
+        errEl.textContent = err.message || 'Invalid admin key or server unreachable.';
+        errEl.classList.remove('hidden');
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function logout() {
+      adminKey = null;
+      localStorage.removeItem('sc_admin_key');
+      document.getElementById('dashboard').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('admin-key-input').value = '';
+    }
+
+    function syncCounts(d = {}) {
+      const pairs = [
+        ['cctvs', d.cctvCount ?? cctvItems.length],
+        ['products', d.productCount ?? productItems.length],
+        ['quotations', d.quotationCount ?? quotationItems.length],
+        ['bookings', d.bookingCount ?? 0],
+        ['c2c', d.c2cCount ?? 0],
+        ['csc', d.cscCount ?? 0],
+        ['contact', d.contactCount ?? 0]
+      ];
+      pairs.forEach(([k, v]) => {
+        const s = document.getElementById('sum-' + k);
+        const c = document.getElementById('side-count-' + k);
+        if (s) s.textContent = v;
+        if (c) c.textContent = v;
+      });
+      const liveCount = cctvItems.filter(c => c.isVisible !== false).length;
+      document.getElementById('kpi-cctvs-vis').textContent = `${liveCount} live`;
+      const lowCount = productItems.filter(p => Number(p.stock || 0) <= 5).length;
+      document.getElementById('kpi-prod-low').textContent = lowCount ? `${lowCount} low` : '';
+      const reqCount = quotationItems.filter(q => q.status === 'Requested').length;
+      const qtBadge = document.getElementById('kpi-qt-pending');
+      if (qtBadge) qtBadge.textContent = reqCount ? `${reqCount} new` : '';
+    }
+
+    async function loadSummary() {
+      const res = await apiFetch('/api/admin/summary');
+      syncCounts(res.data || {});
+    }
+
+    // ---------- IMAGE COMPRESSION ----------
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+          return reject(new Error('Please select a PNG, JPG, or WebP image.'));
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file.'));
+          img.onload = () => {
+            const maxW = 1080;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.80));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ---------- CCTV CRUD & PRIORITY ----------
+    function setPriorityPreset(val) {
+      document.getElementById('cctv-priority').value = val;
+      updateCctvLivePreview();
+    }
+
+    function updateCctvPreview(src) {
+      const wrap = document.getElementById('cctv-preview-wrap');
+      const img = document.getElementById('cctv-preview-img');
+      if (src) { img.src = safeImg(src); wrap.classList.remove('hidden'); }
+      else { img.src = ''; wrap.classList.add('hidden'); }
+      updateCctvLivePreview();
+    }
+
+    function updateCctvLivePreview() {
+      const url = document.getElementById('cctv-image-url').value.trim();
+      const src = url || cctvUploadedDataUrl || '';
+      document.getElementById('cctv-live-img').src = safeImg(src, 'https://placehold.co/160x100/151f33/e5cc99?text=Camera');
+      const prio = document.getElementById('cctv-priority').value || 1;
+      document.getElementById('cctv-live-prio').textContent = `Priority #${prio}`;
+      document.getElementById('cctv-live-brand').textContent = (document.getElementById('cctv-brand').value.trim() || 'BRAND').toUpperCase();
+      document.getElementById('cctv-live-title').textContent = document.getElementById('cctv-title').value.trim() || 'Camera Title Preview';
+      const mrp = Number(document.getElementById('cctv-price').value || 0);
+      const off = Number(document.getElementById('cctv-offer').value || 0);
+      const eff = off > 0 ? Math.round(mrp * (100 - off) / 100) : mrp;
+      document.getElementById('cctv-live-price').textContent = off > 0 ? `${fmtINR(eff)} (${off}% off ${fmtINR(mrp)})` : fmtINR(eff);
+    }
+
+    function openCctvPanel(item, isDuplicate = false) {
+      cctvUploadedDataUrl = '';
+      document.getElementById('cctv-form').reset();
+      const editId = item && !isDuplicate ? (item._id || '') : '';
+      document.getElementById('cctv-id').value = editId;
+      document.getElementById('cctv-panel-title').textContent = editId ? 'Edit CCTV System' : (isDuplicate ? 'Duplicate CCTV System' : 'Upload CCTV System');
+      document.getElementById('cctv-priority').value = editId ? (item.priority ?? 1) : (cctvItems.length ? cctvItems.length + 1 : 1);
+      document.getElementById('cctv-featured').checked = !!item?.featured;
+      document.getElementById('cctv-visible').checked = item ? item.isVisible !== false : true;
+      document.getElementById('cctv-title').value = item ? (isDuplicate ? `${item.title} (Copy)` : item.title) : '';
+      document.getElementById('cctv-brand').value = item?.brand || '';
+      document.getElementById('cctv-model').value = isDuplicate ? '' : (item?.modelCode || '');
+      document.getElementById('cctv-type').value = item?.cameraType || 'dome';
+      document.getElementById('cctv-resolution').value = item?.resolution || '';
+      document.getElementById('cctv-night').value = item?.nightVision || '';
+      document.getElementById('cctv-conn').value = item?.connectivity || '';
+      document.getElementById('cctv-price').value = item?.price ?? '';
+      document.getElementById('cctv-offer').value = item?.offerPercentage ?? '';
+      document.getElementById('cctv-stock').value = item?.stock ?? '';
+      document.getElementById('cctv-warranty').value = item?.warranty || '2 Years Warranty';
+      document.getElementById('cctv-desc').value = item?.description || '';
+      document.getElementById('cctv-specs').value = Array.isArray(item?.specs) ? item.specs.join('\n') : '';
+
+      const existingImg = item?.imageUrl || '';
+      if (existingImg.startsWith('data:image/')) {
+        cctvUploadedDataUrl = existingImg;
+        document.getElementById('cctv-image-url').value = '';
+      } else {
+        document.getElementById('cctv-image-url').value = existingImg;
+      }
+      updateCctvPreview(existingImg);
+
+      const delBtn = document.getElementById('cctv-panel-delete-btn');
+      if (editId) {
+        delBtn.classList.remove('hidden');
+        delBtn.onclick = () => askConfirm(`Delete "${item.title}" permanently?`, () => { closeAllPanels(); deleteCctv(editId); });
+      } else {
+        delBtn.classList.add('hidden');
+      }
+
+      document.getElementById('panel-backdrop').classList.add('is-open');
+      document.getElementById('cctv-panel').classList.add('is-open');
+    }
+
+    async function loadCctvs() {
+      const res = await apiFetch('/api/admin/cctvs');
+      cctvItems = Array.isArray(res.items) ? res.items : [];
+      syncCounts();
+      renderCctvs();
+    }
+
+    function getFilteredCctvs() {
+      const q = (document.getElementById('cctv-admin-search')?.value || '').trim().toLowerCase();
+      const brand = document.getElementById('cctv-admin-brand')?.value || 'all';
+      const type = document.getElementById('cctv-admin-type')?.value || 'all';
+      const vis = document.getElementById('cctv-admin-vis')?.value || 'all';
+      return cctvItems.filter(c => {
+        if (brand !== 'all' && String(c.brand || '').toLowerCase() !== brand) return false;
+        if (type !== 'all' && c.cameraType !== type) return false;
+        if (vis === 'visible' && c.isVisible === false) return false;
+        if (vis === 'hidden' && c.isVisible !== false) return false;
+        if (!q) return true;
+        return [c.title, c.brand, c.modelCode, c.resolution, c.description].some(v => String(v || '').toLowerCase().includes(q));
+      });
+    }
+
+    function renderCctvs() {
+      const list = getFilteredCctvs();
+      document.getElementById('cctv-result-count').textContent = `Showing ${list.length} of ${cctvItems.length}`;
+      const grid = document.getElementById('cctv-grid-view');
+      const tbody = document.getElementById('cctv-rows');
+
+      if (!list.length) {
+        const empty = `No cameras match your filter. Click "+ Upload Camera" to add one.`;
+        grid.innerHTML = `<div class="sc-card p-10 text-center text-sm text-[#8a94a6] sm:col-span-2 xl:col-span-3">${empty}</div>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-10 text-[#8a94a6]">${empty}</td></tr>`;
+        return;
+      }
+
+      // Grid View
+      grid.innerHTML = list.map((c, idx) => {
+        const mrp = Number(c.price || 0);
+        const off = Number(c.offerPercentage || 0);
+        const eff = off > 0 ? Math.round(mrp * (100 - off) / 100) : mrp;
+        const isVis = c.isVisible !== false;
+        const realIdx = cctvItems.findIndex(x => x._id === c._id);
+        return `
+          <article class="admin-item-card">
+            <div class="relative aspect-[16/10] bg-[#151f33] overflow-hidden">
+              <img src="${esc(safeImg(c.imageUrl))}" alt="${esc(c.title)}" class="w-full h-full object-cover" />
+              <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+                <span class="badge-sc" style="background:rgba(15,22,37,0.84);color:#e5cc99;border:1px solid rgba(215,190,137,0.45);backdrop-filter:blur(6px);">
+                  Priority #${esc(c.priority ?? 10)}
+                </span>
+                ${c.featured ? '<span class="badge-sc badge-gold" style="background:rgba(184,145,79,0.92);color:#141a24;">Featured</span>' : ''}
+              </div>
+              <div class="absolute top-2.5 right-2.5 flex gap-1">
+                <button type="button" class="btn-sc btn-secondary" style="padding:3px 7px;font-size:11px;background:rgba(15,22,37,0.8);" ${realIdx === 0 ? 'disabled' : ''} data-move-up="${realIdx}" title="Move up priority">↑</button>
+                <button type="button" class="btn-sc btn-secondary" style="padding:3px 7px;font-size:11px;background:rgba(15,22,37,0.8);" ${realIdx === cctvItems.length - 1 ? 'disabled' : ''} data-move-down="${realIdx}" title="Move down priority">↓</button>
+              </div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col gap-2">
+              <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.15em] font-semibold">
+                <span class="text-[#e5cc99]">${esc(c.brand || 'CCTV')}</span>
+                <span class="text-[#8a94a6]">${esc(CCTV_TYPE_LABELS[c.cameraType] || c.cameraType)}</span>
+              </div>
+              <h3 class="text-xl font-semibold m-0 line-clamp-2">${esc(c.title)}</h3>
+              <div class="flex flex-wrap gap-1.5">
+                ${c.resolution ? `<span class="text-[10.5px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[#cfd5e1]">${esc(c.resolution)}</span>` : ''}
+                ${c.nightVision ? `<span class="text-[10.5px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[#cfd5e1]">${esc(c.nightVision)}</span>` : ''}
+              </div>
+              <div class="mt-auto pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                <div class="tabular-nums">
+                  <span class="font-serif text-2xl font-semibold text-white">${fmtINR(eff)}</span>
+                  ${off > 0 ? `<span class="text-[11px] text-[#8a94a6] line-through ml-1">${fmtINR(mrp)}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="badge-sc ${Number(c.stock || 0) > 0 ? 'badge-emerald' : 'badge-amber'}">${Number(c.stock || 0)} stock</span>
+                  <button type="button" class="toggle-pill ${isVis ? 'is-on' : ''}" data-toggle-vis="${esc(c._id)}" data-current="${isVis ? '1' : '0'}" title="${isVis ? 'Visible — click to hide' : 'Hidden — click to show'}" aria-label="Toggle visibility"></button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 pt-1">
+                <button type="button" class="btn-sc btn-secondary" style="padding:6px 8px;font-size:11.5px;" data-edit-cctv="${esc(c._id)}">Edit</button>
+                <button type="button" class="btn-sc btn-secondary" style="padding:6px 8px;font-size:11.5px;" data-dup-cctv="${esc(c._id)}">Duplicate</button>
+                <button type="button" class="btn-sc btn-danger" style="padding:6px 8px;font-size:11.5px;" data-del-cctv="${esc(c._id)}">Delete</button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+
+      // Table / Drag-Reorder View
+      tbody.innerHTML = list.map(c => {
+        const mrp = Number(c.price || 0);
+        const off = Number(c.offerPercentage || 0);
+        const eff = off > 0 ? Math.round(mrp * (100 - off) / 100) : mrp;
+        const isVis = c.isVisible !== false;
+        const realIdx = cctvItems.findIndex(x => x._id === c._id);
+        return `
+          <tr class="drag-row" draggable="true" data-drag-idx="${realIdx}">
+            <td class="whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[#8a94a6] select-none" title="Drag to reorder">⋮⋮</span>
+                <button type="button" class="btn-sc btn-secondary" style="padding:3px 7px;font-size:11px;" ${realIdx === 0 ? 'disabled' : ''} data-move-up="${realIdx}">↑</button>
+                <button type="button" class="btn-sc btn-secondary" style="padding:3px 7px;font-size:11px;" ${realIdx === cctvItems.length - 1 ? 'disabled' : ''} data-move-down="${realIdx}">↓</button>
+              </div>
+            </td>
+            <td><input type="number" min="1" max="999" value="${esc(c.priority ?? 10)}" data-prio-id="${esc(c._id)}" class="sc-input tabular-nums text-center" style="width:66px;padding:6px 8px;font-size:12px;" /></td>
+            <td>
+              <div class="flex items-center gap-3 min-w-[220px]">
+                <img src="${esc(safeImg(c.imageUrl))}" alt="" class="w-14 h-10 rounded-lg object-cover border border-white/15 bg-[#151f33] shrink-0" />
+                <div>
+                  <div class="font-medium text-white">${esc(c.title)}</div>
+                  <div class="text-[11px] text-[#8a94a6]">${esc([c.modelCode, c.resolution].filter(Boolean).join(' · ') || '—')}</div>
+                </div>
+              </div>
+            </td>
+            <td class="whitespace-nowrap"><span class="text-[#e5cc99] text-xs font-medium">${esc(c.brand || '—')}</span><div class="text-[11px] text-[#8a94a6]">${esc(CCTV_TYPE_LABELS[c.cameraType] || c.cameraType)}</div></td>
+            <td class="whitespace-nowrap tabular-nums"><span class="font-semibold text-white">${fmtINR(eff)}</span>${off > 0 ? `<div class="text-[11px] text-[#e5cc99]">${off}% off</div>` : ''}</td>
+            <td><span class="badge-sc ${Number(c.stock || 0) > 0 ? 'badge-emerald' : 'badge-amber'} tabular-nums">${Number(c.stock || 0)}</span></td>
+            <td><button type="button" class="toggle-pill ${isVis ? 'is-on' : ''}" data-toggle-vis="${esc(c._id)}" data-current="${isVis ? '1' : '0'}" aria-label="Toggle visibility"></button></td>
+            <td class="whitespace-nowrap">
+              <div class="flex gap-1.5">
+                <button type="button" class="btn-sc btn-secondary" style="padding:5px 10px;font-size:11.5px;" data-edit-cctv="${esc(c._id)}">Edit</button>
+                <button type="button" class="btn-sc btn-secondary" style="padding:5px 9px;font-size:11.5px;" data-dup-cctv="${esc(c._id)}">Copy</button>
+                <button type="button" class="btn-sc btn-danger" style="padding:5px 10px;font-size:11.5px;" data-del-cctv="${esc(c._id)}">Delete</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      // Wire actions across BOTH views
+      [grid, tbody].forEach(root => {
+        root.querySelectorAll('[data-move-up]').forEach(b => b.onclick = () => shiftCctvOrder(Number(b.dataset.moveUp), -1));
+        root.querySelectorAll('[data-move-down]').forEach(b => b.onclick = () => shiftCctvOrder(Number(b.dataset.moveDown), 1));
+        root.querySelectorAll('[data-toggle-vis]').forEach(b => b.onclick = () => toggleCctvVisibility(b.dataset.toggleVis, b.dataset.current === '1'));
+        root.querySelectorAll('[data-edit-cctv]').forEach(b => b.onclick = () => openCctvPanel(cctvItems.find(x => x._id === b.dataset.editCctv)));
+        root.querySelectorAll('[data-dup-cctv]').forEach(b => b.onclick = () => openCctvPanel(cctvItems.find(x => x._id === b.dataset.dupCctv), true));
+        root.querySelectorAll('[data-del-cctv]').forEach(b => b.onclick = () => {
+          const it = cctvItems.find(x => x._id === b.dataset.delCctv);
+          askConfirm(`Delete "${it?.title || 'this CCTV camera'}" from the catalog?`, () => deleteCctv(b.dataset.delCctv));
+        });
+      });
+
+      // Drag-and-drop reorder
+      tbody.querySelectorAll('.drag-row').forEach(row => {
+        row.addEventListener('dragstart', () => {
+          dragSrcIndex = Number(row.dataset.dragIdx);
+          row.classList.add('is-dragging');
+        });
+        row.addEventListener('dragend', () => {
+          row.classList.remove('is-dragging');
+          tbody.querySelectorAll('.is-drop-target').forEach(el => el.classList.remove('is-drop-target'));
+        });
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          row.classList.add('is-drop-target');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('is-drop-target'));
+        row.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          row.classList.remove('is-drop-target');
+          const targetIdx = Number(row.dataset.dragIdx);
+          if (dragSrcIndex === null || dragSrcIndex === targetIdx) return;
+          const reordered = [...cctvItems];
+          const [moved] = reordered.splice(dragSrcIndex, 1);
+          reordered.splice(targetIdx, 0, moved);
+          dragSrcIndex = null;
+          await persistOrder(reordered.map((c, i) => ({ id: c._id, priority: i + 1 })));
+        });
+      });
+    }
+
+    async function persistOrder(order) {
+      try {
+        showLoading(true);
+        await apiFetch('/api/admin/cctvs/reorder', { method: 'POST', body: JSON.stringify({ order }) });
+        await loadCctvs();
+        showToast('Priority order saved');
+      } catch (err) {
+        showToast('Reorder failed: ' + err.message, true);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    async function shiftCctvOrder(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= cctvItems.length) return;
+      const reordered = [...cctvItems];
+      const [moved] = reordered.splice(index, 1);
+      reordered.splice(target, 0, moved);
+      await persistOrder(reordered.map((c, i) => ({ id: c._id, priority: i + 1 })));
+    }
+
+    async function saveCctvOrderFromInputs() {
+      const inputs = Array.from(document.querySelectorAll('[data-prio-id]'));
+      if (!inputs.length) return;
+      await persistOrder(inputs.map(inp => ({ id: inp.dataset.prioId, priority: Math.max(1, Number(inp.value || 10)) })));
+    }
+
+    async function toggleCctvVisibility(id, currentlyVisible) {
+      try {
+        await apiFetch('/api/admin/cctvs/' + id, { method: 'PATCH', body: JSON.stringify({ isVisible: !currentlyVisible }) });
+        await loadCctvs();
+        showToast(!currentlyVisible ? 'Camera is now live' : 'Camera hidden');
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    async function saveCctv(e) {
+      e.preventDefault();
+      const id = document.getElementById('cctv-id').value.trim();
+      const urlField = document.getElementById('cctv-image-url').value.trim();
+      const payload = {
+        title: document.getElementById('cctv-title').value.trim(),
+        brand: document.getElementById('cctv-brand').value.trim(),
+        modelCode: document.getElementById('cctv-model').value.trim(),
+        cameraType: document.getElementById('cctv-type').value,
+        resolution: document.getElementById('cctv-resolution').value.trim(),
+        nightVision: document.getElementById('cctv-night').value.trim(),
+        connectivity: document.getElementById('cctv-conn').value.trim(),
+        price: Number(document.getElementById('cctv-price').value || 0),
+        offerPercentage: Number(document.getElementById('cctv-offer').value || 0),
+        priority: Math.max(1, Number(document.getElementById('cctv-priority').value || 10)),
+        stock: Number(document.getElementById('cctv-stock').value || 0),
+        warranty: document.getElementById('cctv-warranty').value.trim(),
+        description: document.getElementById('cctv-desc').value.trim(),
+        specs: document.getElementById('cctv-specs').value,
+        featured: document.getElementById('cctv-featured').checked,
+        isVisible: document.getElementById('cctv-visible').checked,
+        imageUrl: urlField || cctvUploadedDataUrl || ''
+      };
+      try {
+        showLoading(true);
+        if (id) await apiFetch('/api/admin/cctvs/' + id, { method: 'PATCH', body: JSON.stringify(payload) });
+        else await apiFetch('/api/admin/cctvs', { method: 'POST', body: JSON.stringify(payload) });
+        closeAllPanels();
+        await Promise.all([loadCctvs(), loadSummary()]);
+        showToast(id ? 'CCTV updated' : 'CCTV added to catalog');
+      } catch (err) { showToast('Save failed: ' + err.message, true); }
+      finally { showLoading(false); }
+    }
+
+    async function deleteCctv(id) {
+      try {
+        showLoading(true);
+        await apiFetch('/api/admin/cctvs/' + id, { method: 'DELETE' });
+        await Promise.all([loadCctvs(), loadSummary()]);
+        showToast('CCTV deleted');
+      } catch (err) { showToast(err.message, true); }
+      finally { showLoading(false); }
+    }
+
+    // ---------- PRODUCTS CRUD ----------
+    function openProductPanel(p) {
+      productImages = Array.isArray(p?.images) ? [...p.images] : [];
+      document.getElementById('product-form').reset();
+      const editId = p?._id || '';
+      document.getElementById('prod-id').value = editId;
+      document.getElementById('product-panel-title').textContent = editId ? 'Edit Product' : 'New Product';
+      document.getElementById('prod-title').value = p?.title || '';
+      document.getElementById('prod-category').value = p?.category || 'computers';
+      document.getElementById('prod-description').value = p?.description || '';
+      document.getElementById('prod-price').value = p?.price ?? '';
+      document.getElementById('prod-offer-percentage').value = p?.offerPercentage ?? '';
+      document.getElementById('prod-stock').value = p?.stock ?? '';
+      document.getElementById('prod-hide').checked = !!p?.hideProduct;
+      document.getElementById('prod-offer-expiry').value = p?.offerExpiry ? new Date(p.offerExpiry).toISOString().slice(0, 10) : '';
+      renderProductImageChips();
+
+      const hBlock = document.getElementById('prod-history-block');
+      const hList = document.getElementById('prod-history-list');
+      const hist = Array.isArray(p?.priceHistory) ? p.priceHistory : [];
+      if (hist.length) {
+        hList.innerHTML = hist.slice(-5).reverse().map(h => `<li class="tabular-nums">${fmtINR(h.price)} (${h.offerPercentage || 0}% off) · ${esc(fmtDate(h.changedAt))}</li>`).join('');
+        hBlock.classList.remove('hidden');
+      } else hBlock.classList.add('hidden');
+
+      const delBtn = document.getElementById('prod-panel-delete-btn');
+      if (editId) {
+        delBtn.classList.remove('hidden');
+        delBtn.onclick = () => askConfirm(`Delete product "${p.title}"?`, () => { closeAllPanels(); deleteProduct(editId); });
+      } else delBtn.classList.add('hidden');
+
+      document.getElementById('panel-backdrop').classList.add('is-open');
+      document.getElementById('product-panel').classList.add('is-open');
+    }
+
+    function renderProductImageChips() {
+      const box = document.getElementById('prod-images-chips');
+      box.innerHTML = productImages.map((u, i) => `
+        <span class="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 p-1 pr-2">
+          <img src="${esc(safeImg(u))}" alt="" class="w-8 h-8 rounded object-cover" />
+          <span class="text-[11px] max-w-[110px] truncate text-[#cfd5e1]">${u.startsWith('data:') ? 'Uploaded Photo' : esc(u)}</span>
+          <button type="button" class="text-[#f5b3be] text-sm leading-none" data-rm-pi="${i}">×</button>
+        </span>`).join('');
+      box.querySelectorAll('[data-rm-pi]').forEach(b => b.onclick = () => {
+        productImages.splice(Number(b.dataset.rmPi), 1);
+        renderProductImageChips();
+      });
+    }
+
+    function addProductImage() {
+      const inp = document.getElementById('prod-image-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      productImages.push(val);
+      inp.value = '';
+      renderProductImageChips();
+    }
+
+    async function loadProducts() {
+      const res = await apiFetch('/api/admin/products');
+      productItems = res.items || [];
+      syncCounts();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById('prod-admin-search')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('prod-admin-cat')?.value || 'all';
+      const vis = document.getElementById('prod-admin-vis')?.value || 'all';
+      const list = productItems.filter(p => {
+        if (cat !== 'all' && p.category !== cat) return false;
+        if (vis === 'visible' && p.hideProduct) return false;
+        if (vis === 'hidden' && !p.hideProduct) return false;
+        if (vis === 'low' && Number(p.stock || 0) > 5) return false;
+        if (!q) return true;
+        return [p.title, p.description, p.category].some(v => String(v || '').toLowerCase().includes(q));
+      });
+
+      const grid = document.getElementById('prod-grid-view');
+      const tbody = document.getElementById('product-rows');
+      if (!list.length) {
+        const msg = 'No products match your filter. Click "+ Add Product" to create one.';
+        grid.innerHTML = `<div class="sc-card p-10 text-center text-sm text-[#8a94a6] sm:col-span-2 xl:col-span-3">${msg}</div>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-[#8a94a6]">${msg}</td></tr>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const mrp = Number(p.price || 0);
+        const off = Number(p.offerPercentage || 0);
+        const eff = off > 0 ? Math.round(mrp * (100 - off) / 100) : mrp;
+        const img = Array.isArray(p.images) && p.images[0] ? p.images[0] : '';
+        const isVis = !p.hideProduct;
+        return `
+          <article class="admin-item-card">
+            <div class="relative aspect-[16/10] bg-[#151f33] overflow-hidden">
+              <img src="${esc(safeImg(img))}" alt="${esc(p.title)}" class="w-full h-full object-cover" />
+              ${off > 0 ? `<span class="badge-sc badge-gold absolute top-2.5 left-2.5">${off}% OFF</span>` : ''}
+            </div>
+            <div class="p-4 flex-1 flex flex-col gap-2">
+              <span class="text-[10px] uppercase tracking-[0.15em] text-[#e5cc99] font-semibold">${esc(p.category)}</span>
+              <h3 class="text-xl font-semibold m-0 line-clamp-2">${esc(p.title)}</h3>
+              <p class="text-xs text-[#8a94a6] m-0 line-clamp-2">${esc(p.description || '')}</p>
+              <div class="mt-auto pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                <div class="tabular-nums">
+                  <span class="font-serif text-2xl font-semibold text-white">${fmtINR(eff)}</span>
+                  ${off > 0 ? `<span class="text-[11px] text-[#8a94a6] line-through ml-1">${fmtINR(mrp)}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="badge-sc ${p.stock > 5 ? 'badge-emerald' : p.stock > 0 ? 'badge-amber' : 'badge-burgundy'}">${Number(p.stock || 0)}</span>
+                  <button type="button" class="toggle-pill ${isVis ? 'is-on' : ''}" data-toggle-pvis="${esc(p._id)}" data-current="${isVis ? '1' : '0'}" aria-label="Toggle product visibility"></button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 pt-1">
+                <button type="button" class="btn-sc btn-secondary" style="padding:6px 10px;font-size:11.5px;" data-edit-prod="${esc(p._id)}">Edit</button>
+                <button type="button" class="btn-sc btn-danger" style="padding:6px 10px;font-size:11.5px;" data-del-prod="${esc(p._id)}">Delete</button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+
+      tbody.innerHTML = list.map(p => {
+        const isVis = !p.hideProduct;
+        return `
+          <tr>
+            <td><div class="font-medium text-white">${esc(p.title)}</div><div class="text-[11px] text-[#8a94a6] line-clamp-2 max-w-xs">${esc(p.description || '')}</div></td>
+            <td class="capitalize whitespace-nowrap">${esc(p.category)}</td>
+            <td class="whitespace-nowrap tabular-nums text-white font-semibold">${fmtINR(p.price)}</td>
+            <td class="whitespace-nowrap">${p.offerPercentage ? `<span class="badge-sc badge-gold">${p.offerPercentage}% off</span>` : '—'}</td>
+            <td class="whitespace-nowrap tabular-nums"><span class="badge-sc ${p.stock > 5 ? 'badge-emerald' : p.stock > 0 ? 'badge-amber' : 'badge-burgundy'}">${Number(p.stock || 0)}</span></td>
+            <td><button type="button" class="toggle-pill ${isVis ? 'is-on' : ''}" data-toggle-pvis="${esc(p._id)}" data-current="${isVis ? '1' : '0'}" aria-label="Toggle visibility"></button></td>
+            <td class="whitespace-nowrap text-xs text-[#8a94a6]">${esc(fmtDate(p.updatedAt || p.createdAt))}</td>
+            <td class="whitespace-nowrap">
+              <div class="flex gap-1.5">
+                <button type="button" class="btn-sc btn-secondary" style="padding:5px 12px;font-size:11.5px;" data-edit-prod="${esc(p._id)}">Edit</button>
+                <button type="button" class="btn-sc btn-danger" style="padding:5px 10px;font-size:11.5px;" data-del-prod="${esc(p._id)}">Delete</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      [grid, tbody].forEach(root => {
+        root.querySelectorAll('[data-toggle-pvis]').forEach(b => b.onclick = async () => {
+          try {
+            const hideProduct = b.dataset.current === '1';
+            await apiFetch('/api/admin/products/' + b.dataset.togglePvis, { method: 'PATCH', body: JSON.stringify({ hideProduct }) });
+            await loadProducts();
+            showToast(hideProduct ? 'Product hidden' : 'Product is live');
+          } catch (err) { showToast(err.message, true); }
+        });
+        root.querySelectorAll('[data-edit-prod]').forEach(b => b.onclick = () => openProductPanel(productItems.find(x => x._id === b.dataset.editProd)));
+        root.querySelectorAll('[data-del-prod]').forEach(b => b.onclick = () => {
+          const it = productItems.find(x => x._id === b.dataset.delProd);
+          askConfirm(`Delete product "${it?.title || ''}"?`, () => deleteProduct(b.dataset.delProd));
+        });
+      });
+    }
+
+    async function saveProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value.trim();
+      const exp = document.getElementById('prod-offer-expiry').value;
+      const body = {
+        title: document.getElementById('prod-title').value.trim(),
+        category: document.getElementById('prod-category').value,
+        description: document.getElementById('prod-description').value.trim(),
+        price: Number(document.getElementById('prod-price').value || 0),
+        offerPercentage: Number(document.getElementById('prod-offer-percentage').value || 0),
+        stock: Number(document.getElementById('prod-stock').value || 0),
+        hideProduct: document.getElementById('prod-hide').checked,
+        images: productImages,
+        offerExpiry: exp ? new Date(exp).toISOString() : null
+      };
+      try {
+        showLoading(true);
+        if (id) await apiFetch('/api/admin/products/' + id, { method: 'PATCH', body: JSON.stringify(body) });
+        else await apiFetch('/api/admin/products', { method: 'POST', body: JSON.stringify(body) });
+        closeAllPanels();
+        await Promise.all([loadProducts(), loadSummary()]);
+        showToast(id ? 'Product updated' : 'Product added');
+      } catch (err) { showToast(err.message, true); }
+      finally { showLoading(false); }
+    }
+
+    async function deleteProduct(id) {
+      try {
+        showLoading(true);
+        await apiFetch('/api/admin/products/' + id, { method: 'DELETE' });
+        await Promise.all([loadProducts(), loadSummary()]);
+        showToast('Product deleted');
+      } catch (err) { showToast(err.message, true); }
+      finally { showLoading(false); }
+    }
+
+    // ---------- QUOTATIONS / TAX INVOICE STUDIO ----------
+    function fmtMoney2(x) {
+      return '₹ ' + Number(x || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function amountToIndianWords(num) {
+      const n = Math.round(Number(num || 0));
+      if (n <= 0) return 'Zero Rupees only';
+      const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+        'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+      const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+      const two = (v) => (v < 20 ? ones[v] : tens[Math.floor(v / 10)] + (v % 10 ? ' ' + ones[v % 10] : ''));
+      const three = (v) => (v >= 100 ? ones[Math.floor(v / 100)] + ' Hundred' + (v % 100 ? ' and ' + two(v % 100) : '') : two(v));
+      let rem = n;
+      const parts = [];
+      if (rem >= 10000000) { parts.push(three(Math.floor(rem / 10000000)) + ' Crore'); rem %= 10000000; }
+      if (rem >= 100000) { parts.push(two(Math.floor(rem / 100000)) + ' Lakh'); rem %= 100000; }
+      if (rem >= 1000) { parts.push(two(Math.floor(rem / 1000)) + ' Thousand'); rem %= 1000; }
+      if (rem > 0) parts.push(three(rem));
+      return parts.join(' ').replace(/\s+/g, ' ').trim() + ' Rupees only';
+    }
+
+    function buildOfficialInvoiceHtml(q, includePrintBar = false) {
+      const items = (q.items || []).filter(x => x && x.name);
+      const totalQty = items.reduce((s, x) => s + Number(x.qty || 0), 0);
+      const totalAmt = items.reduce((s, x) => s + (Number(x.qty || 0) * Number(x.unitPrice || 0)), 0);
+      const received = Math.max(0, Number(q.received || 0));
+      const balance = Math.max(0, totalAmt - received);
+      const words = amountToIndianWords(totalAmt);
+      const docHeading = q.docType === 'Sales Invoice' ? 'Sales Invoice' : 'Quotation';
+
+      const rows = items.length ? items.map((it, i) => `
+        <tr>
+          <td style="text-align:center;">${i + 1}</td>
+          <td>${esc(it.name)}</td>
+          <td>${esc(it.hsn || '')}</td>
+          <td style="text-align:right;">${Number(it.qty || 0)}</td>
+          <td style="text-align:right;">${fmtMoney2(it.unitPrice)}</td>
+          <td style="text-align:right;">${fmtMoney2(Number(it.qty || 0) * Number(it.unitPrice || 0))}</td>
+        </tr>`).join('')
+        : `<tr><td colspan="6" style="text-align:center;color:#6b7280;padding:14px;">Add items to populate the ${esc(docHeading)}</td></tr>`;
+
+      const bar = includePrintBar
+        ? `<div class="noprint" style="text-align:center;margin-bottom:14px;"><button onclick="window.print()" style="background:#1e3a8a;color:#fff;border:0;padding:9px 22px;border-radius:999px;font-weight:600;cursor:pointer;">Print / Save as PDF</button></div>`
+        : '';
+
+      return `${bar}
+        <h2 style="text-align:center;font-family:Arial,sans-serif;font-size:15px;font-weight:700;margin:0 0 8px;color:#111827;">${esc(docHeading)}</h2>
+        <table class="sc-inv-box">
+          <tr>
+            <td colspan="6" style="padding:8px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="/images/sc-logo.jpg" alt="Super Computers" style="width:52px;height:52px;object-fit:cover;border-radius:4px;border:1px solid #d1d5db;flex-shrink:0;" />
+                <div>
+                  <div style="font-size:15px;font-weight:800;letter-spacing:0.02em;color:#111827;">SUPER COMPUTERS</div>
+                  <div style="font-size:9.5px;color:#374151;">13/2,Near Zphs Boys School, Beside Ganesh Centrings, Galiveedu Main Road, Galiveedu, Annamaya district</div>
+                  <div style="font-size:9.5px;color:#374151;">Phone: <strong>8688188948</strong> &nbsp;&nbsp;&nbsp; Email: supercomputers8688@gmail.com</div>
+                  <div style="font-size:9.5px;color:#374151;">State: 37-Andhra Pradesh</div>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="3" style="width:52%;">
+              <div style="font-size:9px;color:#4b5563;font-weight:700;">Bill To:</div>
+              <div style="font-weight:700;font-size:11px;margin-top:2px;">${esc(q.customerName || 'Customer')}</div>
+              ${q.customerAddress ? `<div style="font-size:9.5px;color:#374151;">${esc(q.customerAddress)}</div>` : ''}
+              <div style="font-size:9.5px;margin-top:2px;"><strong>Contact No:</strong> ${esc(q.customerPhone || '—')}</div>
+            </td>
+            <td colspan="3" style="width:48%;">
+              <div style="font-size:9px;color:#4b5563;font-weight:700;">${docHeading === 'Quotation' ? 'Quotation Details:' : 'Invoice Details:'}</div>
+              <div style="font-size:10.5px;margin-top:2px;"><strong>No:</strong> ${esc(q.invoiceNo || q.id || '—')}</div>
+              <div style="font-size:10.5px;"><strong>Date:</strong> ${esc(q.date || '')}</div>
+              ${docHeading !== 'Quotation' && q.paymentMode ? `<div style="font-size:9.5px;color:#374151;"><strong>Payment Mode:</strong> ${esc(q.paymentMode)}</div>` : ''}
+            </td>
+          </tr>
+          <tr>
+            <th style="width:26px;text-align:center;">#</th>
+            <th>Item Name</th>
+            <th style="width:62px;">HSN/ SAC</th>
+            <th style="width:54px;text-align:right;">Qty</th>
+            <th style="width:82px;text-align:right;">Price/ Unit (₹)</th>
+            <th style="width:84px;text-align:right;">Amount (₹)</th>
+          </tr>
+          ${rows}
+          <tr style="font-weight:700;background:#f9fafb;">
+            <td></td><td>Total</td><td></td>
+            <td style="text-align:right;">${totalQty}</td>
+            <td></td>
+            <td style="text-align:right;">${fmtMoney2(totalAmt)}</td>
+          </tr>
+          <tr>
+            <td colspan="4" rowspan="4" style="vertical-align:top;padding:6px 8px;background:#fff;">
+              <div style="font-size:9px;color:#4b5563;"><em>Official billing powered by Vyapar</em></div>
+              ${q.notes ? `<div style="font-size:9.5px;color:#111827;margin-top:6px;"><strong>Customer Note:</strong> ${esc(q.notes)}</div>` : ''}
+            </td>
+            <td style="font-size:9.5px;">Sub Total</td>
+            <td style="text-align:right;font-size:9.5px;">${fmtMoney2(totalAmt)}</td>
+          </tr>
+          <tr style="font-weight:700;">
+            <td style="font-size:10px;">Total</td>
+            <td style="text-align:right;font-size:10px;">${fmtMoney2(totalAmt)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding:4px 6px;">
+              <div style="font-size:9px;color:#4b5563;font-weight:700;">Invoice Amount In Words:</div>
+              <div style="font-size:9.5px;font-weight:600;color:#111827;">${esc(words)}</div>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding:0;">
+              <div style="display:flex;justify-content:space-between;padding:3px 6px;border-bottom:1px solid #4b5563;font-size:9.5px;"><span>Received :</span><span>${fmtMoney2(received)}</span></div>
+              <div style="display:flex;justify-content:space-between;padding:3px 6px;font-weight:700;font-size:10px;"><span>Balance :</span><span>${fmtMoney2(balance)}</span></div>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="6" style="padding:6px 8px;">
+              <div style="font-weight:700;font-size:9.5px;margin-bottom:2px;">Terms And Conditions:</div>
+              <div style="font-size:8.7px;color:#374151;line-height:1.38;">${esc(q.terms || SC_DEFAULT_TERMS)}</div>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="3" style="padding:6px 8px;width:52%;">
+              <div style="font-weight:700;font-size:9.5px;margin-bottom:2px;">Bank Details:</div>
+              <div style="font-size:9.2px;color:#111827;line-height:1.4;">
+                Name: UNION BANK OF INDIA,RAGHU MANSION,4/1 BRODIPET GUN<br>
+                Account No.: <strong>601211000000028</strong><br>
+                IFSC code: <strong>UBIN0CG7999</strong><br>
+                Account Holder's Name: <strong>SUPER COMPUTERS</strong>
+              </div>
+            </td>
+            <td colspan="3" style="padding:6px 8px;width:48%;text-align:center;">
+              <div style="font-weight:700;font-size:9.5px;">For SUPER COMPUTERS:</div>
+              <div class="sc-inv-stamp">SUPER COMPUTERS<br>Sales &amp; Service<br>#13/2, Near ZPHS School<br>Galiveedu · 8688188948</div>
+              <div style="font-size:9.5px;font-weight:600;margin-top:2px;">Authorized Signatory</div>
+            </td>
+          </tr>
+        </table>`;
+    }
+
+    function readQuotationFormData() {
+      const items = qtEditorRows
+        .map(r => ({
+          name: String(r.name || '').trim(),
+          hsn: String(r.hsn || '').trim(),
+          qty: Math.max(0, Number(r.qty || 0)),
+          unitPrice: Math.max(0, Number(r.unitPrice || 0)),
+          amount: Math.max(0, Number(r.qty || 0) * Number(r.unitPrice || 0))
+        }))
+        .filter(x => x.name);
+      return {
+        _id: document.getElementById('qt-db-id').value.trim(),
+        docType: document.getElementById('qt-doc-type').value,
+        invoiceNo: document.getElementById('qt-inv-no').value.trim(),
+        date: document.getElementById('qt-date').value.trim(),
+        status: document.getElementById('qt-status').value,
+        customerName: document.getElementById('qt-cust-name').value.trim(),
+        customerPhone: document.getElementById('qt-cust-phone').value.trim(),
+        customerAddress: document.getElementById('qt-cust-address').value.trim(),
+        received: Math.max(0, Number(document.getElementById('qt-received').value || 0)),
+        paymentMode: document.getElementById('qt-payment-mode').value || 'UPI',
+        adminReply: document.getElementById('qt-reply').value.trim(),
+        terms: document.getElementById('qt-terms').value.trim() || SC_DEFAULT_TERMS,
+        items
+      };
+    }
+
+    function renderQtItemsEditor() {
+      const box = document.getElementById('qt-items-editor');
+      box.innerHTML = qtEditorRows.map((r, i) => `
+        <div class="grid grid-cols-12 gap-1.5 items-center">
+          <input data-qri="${i}" data-qrf="name" value="${esc(r.name)}" placeholder="Item name" class="sc-input col-span-5" style="padding:7px 8px;font-size:12px;" />
+          <input data-qri="${i}" data-qrf="hsn" value="${esc(r.hsn || '')}" placeholder="HSN" class="sc-input col-span-2" style="padding:7px 6px;font-size:12px;" />
+          <input data-qri="${i}" data-qrf="qty" type="number" min="0" step="1" value="${esc(r.qty)}" placeholder="Qty" class="sc-input col-span-2 tabular-nums text-right" style="padding:7px 6px;font-size:12px;" />
+          <input data-qri="${i}" data-qrf="unitPrice" type="number" min="0" step="0.01" value="${esc(r.unitPrice)}" placeholder="Rate" class="sc-input col-span-2 tabular-nums text-right" style="padding:7px 6px;font-size:12px;" />
+          <button type="button" data-qrm="${i}" class="btn-sc btn-danger col-span-1" style="padding:6px 4px;font-size:11px;" title="Remove">×</button>
+        </div>`).join('');
+
+      box.querySelectorAll('[data-qri]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const idx = Number(inp.dataset.qri);
+          const f = inp.dataset.qrf;
+          qtEditorRows[idx][f] = (f === 'qty' || f === 'unitPrice') ? Number(inp.value || 0) : inp.value;
+          renderQuotationPaper();
+        });
+      });
+      box.querySelectorAll('[data-qrm]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          qtEditorRows.splice(Number(btn.dataset.qrm), 1);
+          if (!qtEditorRows.length) qtEditorRows.push({ name: '', hsn: '', qty: 1, unitPrice: 0 });
+          renderQtItemsEditor();
+          renderQuotationPaper();
+        });
+      });
+    }
+
+    function addQtItemRow() {
+      qtEditorRows.push({ name: '', hsn: '', qty: 1, unitPrice: 0 });
+      renderQtItemsEditor();
+    }
+
+    function renderQuotationPaper() {
+      const q = readQuotationFormData();
+      document.getElementById('qt-paper-preview').innerHTML = buildOfficialInvoiceHtml(q, false);
+    }
+
+    function openQuotationPanel(q) {
+      const today = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+      document.getElementById('qt-db-id').value = q?._id || '';
+      document.getElementById('qt-panel-title').textContent = q ? `${q.docType || 'Quotation'} #${q.invoiceNo || q.id}` : 'New Quotation / Sales Invoice';
+      document.getElementById('qt-doc-type').value = q?.docType || 'Quotation';
+      document.getElementById('qt-inv-no').value = q?.invoiceNo || String(31 + quotationItems.length + 1);
+      document.getElementById('qt-date').value = q?.date || today;
+      document.getElementById('qt-status').value = q?.status || 'Quoted';
+      document.getElementById('qt-cust-name').value = q?.customerName || '';
+      document.getElementById('qt-cust-phone').value = q?.customerPhone || '';
+      document.getElementById('qt-cust-address').value = q?.customerAddress || '';
+      document.getElementById('qt-received').value = q?.received ?? 0;
+      document.getElementById('qt-payment-mode').value = q?.paymentMode || 'UPI';
+      document.getElementById('qt-reply').value = q?.adminReply || '';
+      const convBtn = document.getElementById('qt-convert-btn');
+      if (convBtn) convBtn.classList.toggle('hidden', (q?.docType === 'Sales Invoice'));
+      document.getElementById('qt-terms').value = q?.terms || SC_DEFAULT_TERMS;
+
+      qtEditorRows = Array.isArray(q?.items) && q.items.length
+        ? q.items.map(it => ({ name: it.name || '', hsn: it.hsn || '', qty: Number(it.qty || 1), unitPrice: Number(it.unitPrice || 0) }))
+        : [{ name: '', hsn: '', qty: 1, unitPrice: 0 }];
+
+      renderQtItemsEditor();
+      renderQuotationPaper();
+
+      const delBtn = document.getElementById('qt-delete-btn');
+      if (q?._id) {
+        delBtn.classList.remove('hidden');
+        delBtn.onclick = () => askConfirm(`Delete quotation #${q.invoiceNo || q.id} for "${q.customerName}"?`, () => { closeAllPanels(); deleteQuotation(q._id); });
+      } else delBtn.classList.add('hidden');
+
+      document.getElementById('panel-backdrop').classList.add('is-open');
+      document.getElementById('quotation-panel').classList.add('is-open');
+    }
+
+    function printCurrentQuotation() {
+      const q = readQuotationFormData();
+      const body = buildOfficialInvoiceHtml(q, true);
+      const win = window.open('', '_blank');
+      if (!win) { showToast('Allow pop-ups to print', true); return; }
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(q.docType)} #${esc(q.invoiceNo)} — SUPER COMPUTERS</title>
+        <style>
+          body{font-family:Arial,'Segoe UI',sans-serif;color:#111827;margin:0;padding:24px;background:#f8f9fb;}
+          .wrap{max-width:780px;margin:0 auto;background:#fff;padding:18px;border-radius:8px;}
+          .sc-inv-box{border:1px solid #374151;border-collapse:collapse;width:100%;font-size:11px;line-height:1.38;}
+          .sc-inv-box th,.sc-inv-box td{border:1px solid #4b5563;padding:5px 7px;vertical-align:top;}
+          .sc-inv-box th{background:#f3f4f6;font-weight:700;font-size:10px;}
+          .sc-inv-stamp{font-size:9px;font-weight:700;color:#1e3a8a;border:1.5px dashed rgba(30,58,138,0.5);border-radius:6px;padding:4px 8px;display:inline-block;line-height:1.25;transform:rotate(-4deg);margin:4px 0;}
+          @media print{.noprint{display:none;}body{padding:0;background:#fff;}.wrap{padding:0;max-width:none;}}
+        </style></head><body><div class="wrap">${body}</div></body></html>`);
+      win.document.close();
+    }
+
+    function convertToSalesInvoice() {
+      const today = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+      document.getElementById('qt-doc-type').value = 'Sales Invoice';
+      document.getElementById('qt-status').value = 'Invoiced';
+      document.getElementById('qt-date').value = today;
+      document.getElementById('qt-convert-btn').classList.add('hidden');
+      document.getElementById('qt-panel-title').textContent = `Sales Invoice #${document.getElementById('qt-inv-no').value || ''}`;
+      renderQuotationPaper();
+      showToast('Switched to Sales Invoice — click Save or Share PDF');
+    }
+
+    function getPdfFilename(q) {
+      const t = String(q.docType || 'Quotation').replace(/\s+/g, '-');
+      const no = String(q.invoiceNo || q.id || 'DOC').replace(/[^A-Za-z0-9-_]/g, '');
+      const cust = String(q.customerName || 'Customer').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
+      return `SUPER-COMPUTERS-${t}-${no}-${cust || 'Bill'}.pdf`;
+    }
+
+    async function generateQuotationPdfBlob(q) {
+      if (typeof html2pdf === 'undefined') {
+        throw new Error('PDF library is loading. Please check internet or use Print → Save as PDF.');
+      }
+      // Render pinned at exact top-left (0,0) with full A4 aspect width so html2canvas NEVER shifts or crops the left side
+      const holder = document.createElement('div');
+      holder.style.cssText = 'position:fixed;top:0;left:0;width:794px;margin:0;padding:24px;box-sizing:border-box;background:#ffffff;color:#111827;z-index:99999;font-family:Arial,"Segoe UI",sans-serif;';
+      holder.innerHTML = `<style>
+        .sc-inv-pdf-root,.sc-inv-pdf-root *{box-sizing:border-box;font-family:Arial,"Segoe UI",sans-serif;color:#111827;}
+        .sc-inv-box{border:1px solid #374151;border-collapse:collapse;width:100%;font-size:11.5px;line-height:1.4;}
+        .sc-inv-box th,.sc-inv-box td{border:1px solid #4b5563;padding:6px 8px;vertical-align:top;color:#111827;}
+        .sc-inv-box th{background:#f3f4f6;font-weight:700;font-size:10.5px;}
+        .sc-inv-stamp{font-size:9px;font-weight:700;color:#1e3a8a;border:1.5px dashed rgba(30,58,138,0.5);border-radius:6px;padding:5px 9px;display:inline-block;line-height:1.3;transform:rotate(-4deg);margin:6px 0;}
+      </style><div class="sc-inv-pdf-root" style="width:100%;background:#ffffff;">${buildOfficialInvoiceHtml(q, false)}</div>`;
+      document.body.appendChild(holder);
+
+      // Temporarily force scroll to top-left while capturing, then restore immediately
+      const prevX = window.scrollX;
+      const prevY = window.scrollY;
+      window.scrollTo(0, 0);
+
+      // Ensure local logo image finishes loading before capture
+      const imgs = Array.from(holder.querySelectorAll('img'));
+      await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })));
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      try {
+        const w = 794;
+        const h = holder.scrollHeight;
+        // Generate exact A4 portrait PDF directly with full width fit (zero clipping)
+        const worker = html2pdf().set({
+          margin: 0,
+          filename: getPdfFilename(q),
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            width: w,
+            height: h,
+            x: 0,
+            y: 0,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: w,
+            windowHeight: h
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(holder);
+
+        const canvas = await worker.toCanvas().get('canvas');
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const pdf = await worker.toPdf().get('pdf');
+        const pageW = pdf.internal.pageSize.getWidth();   // 210mm
+        const pageH = pdf.internal.pageSize.getHeight();  // 297mm
+        // Reset page 1 cleanly and place the full captured canvas edge-to-edge with crisp 6mm margin
+        const margin = 6;
+        const maxW = pageW - margin * 2;
+        const maxH = pageH - margin * 2;
+        let drawW = maxW;
+        let drawH = (canvas.height * drawW) / canvas.width;
+        if (drawH > maxH) {
+          drawH = maxH;
+          drawW = (canvas.width * drawH) / canvas.height;
+        }
+        const offsetX = (pageW - drawW) / 2;
+        while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
+        pdf.setPage(1);
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(0, 0, pageW, pageH, 'F');
+        pdf.addImage(imgData, 'JPEG', offsetX, margin, drawW, drawH, undefined, 'FAST');
+        return pdf.output('blob');
+      } finally {
+        window.scrollTo(prevX, prevY);
+        document.body.removeChild(holder);
+      }
+    }
+
+    async function downloadQuotationPdf() {
+      const q = readQuotationFormData();
+      if (!q.items.length) { showToast('Add at least one item before exporting PDF', true); return; }
+      const filename = getPdfFilename(q);
+      try {
+        showLoading(true);
+        const blob = await generateQuotationPdfBlob(q);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('Downloaded ' + filename);
+      } catch (err) {
+        showToast(err.message, true);
+        printCurrentQuotation();
+      } finally { showLoading(false); }
+    }
+
+    async function shareQuotationPdfWhatsApp() {
+      const q = readQuotationFormData();
+      if (!q.customerPhone) { showToast('Enter customer WhatsApp phone number', true); return; }
+      if (!q.items.length) { showToast('Add at least one item first', true); return; }
+      const filename = getPdfFilename(q);
+      const total = q.items.reduce((s, x) => s + x.amount, 0);
+      const caption = `Please find attached your ${q.docType} #${q.invoiceNo} from SUPER COMPUTERS (${fmtMoney2(total)}).` +
+        (q.adminReply ? ` ${q.adminReply}` : '');
+
+      try {
+        showLoading(true);
+        const blob = await generateQuotationPdfBlob(q);
+        const pdfFile = new File([blob], filename, { type: 'application/pdf' });
+
+        // 1) Try native OS / Mobile Share Sheet (attaches REAL .pdf directly into WhatsApp!)
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          showLoading(false);
+          await navigator.share({ files: [pdfFile], title: `${q.docType} #${q.invoiceNo}`, text: caption });
+          showToast('Shared PDF!');
+          return;
+        }
+
+        // 2) Desktop fallback: auto-download the real PDF + open customer's WhatsApp chat with clean caption
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        // If connected to real Node.js backend with saved ID, also grab a shareable hosted PDF URL
+        let hostedUrl = '';
+        if (q._id && !isPreviewMode) {
+          try {
+            const sr = await apiFetch(`/api/admin/quotations/${q._id}/pdf`, { method: 'POST' });
+            if (sr.success && sr.pdfUrl) hostedUrl = sr.pdfUrl;
+          } catch {}
+        }
+
+        const waMsg = hostedUrl ? `${caption}\nPDF Link: ${hostedUrl}` : caption;
+        const waLink = waReplyUrl(q.customerPhone, waMsg);
+        document.getElementById('pdf-share-msg').innerHTML = hostedUrl
+          ? `Your PDF <strong>${esc(filename)}</strong> has been downloaded AND hosted.<br><br>Click below to send the PDF link directly on WhatsApp (or attach the downloaded file).`
+          : `Your real PDF <strong>${esc(filename)}</strong> has been downloaded.<br><br>WhatsApp Web does not allow auto-attaching files via link — click below to open <strong>${esc(q.customerName)}'s</strong> chat and attach the downloaded PDF.`;
+        document.getElementById('pdf-share-wa-link').href = waLink;
+        document.getElementById('pdf-share-overlay').classList.add('is-open');
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        showToast('PDF share issue: ' + err.message, true);
+      } finally { showLoading(false); }
+    }
+
+    async function loadQuotations() {
+      const res = await apiFetch('/api/admin/quotations');
+      quotationItems = Array.isArray(res.items) ? res.items : [];
+      syncCounts();
+      renderQuotations();
+    }
+
+    function renderQuotations() {
+      const q = (document.getElementById('qt-search')?.value || '').trim().toLowerCase();
+      const dtFilter = document.getElementById('qt-type-filter')?.value || 'all';
+      const st = document.getElementById('qt-status-filter')?.value || 'all';
+      const list = quotationItems.filter(it => {
+        if (dtFilter !== 'all' && (it.docType || 'Quotation') !== dtFilter) return false;
+        if (st !== 'all' && it.status !== st) return false;
+        if (!q) return true;
+        return [it.id, it.invoiceNo, it.customerName, it.customerPhone, it.notes].some(v => String(v || '').toLowerCase().includes(q));
+      });
+
+      const tbody = document.getElementById('quotation-rows');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-[#8a94a6]">No quotations found. Click "+ New Quotation / Invoice" to create one.</td></tr>`;
+        return;
+      }
+      const badgeMap = {
+        Requested: 'badge-amber', Quoted: 'badge-gold', Approved: 'badge-emerald',
+        Invoiced: 'badge-royal', Cancelled: 'badge-burgundy'
+      };
+      tbody.innerHTML = list.map(it => {
+        const total = Number(it.totalAmount ?? it.subTotal ?? 0);
+        const bal = Number(it.balance ?? (total - Number(it.received || 0)));
+        return `
+          <tr>
+            <td class="whitespace-nowrap">
+              <div class="font-semibold text-white tabular-nums">#${esc(it.invoiceNo || '—')}</div>
+              <div class="text-[10.5px] text-[#8a94a6] tabular-nums">${esc(it.id || '')}</div>
+            </td>
+            <td class="whitespace-nowrap text-xs">${esc(it.docType || 'Quotation')}</td>
+            <td>
+              <div class="font-medium text-white">${esc(it.customerName)}</div>
+              <div class="text-[11px] text-[#8a94a6] tabular-nums">${esc(it.customerPhone)}</div>
+            </td>
+            <td class="whitespace-nowrap tabular-nums text-xs text-[#cfd5e1]">${esc(it.date || fmtDate(it.createdAt))}</td>
+            <td class="tabular-nums text-xs">${Array.isArray(it.items) ? it.items.length : 0} items</td>
+            <td class="whitespace-nowrap tabular-nums">
+              <div class="font-semibold text-white">${fmtMoney2(total)}</div>
+              <div class="text-[10.5px] text-[#e5cc99]">Bal: ${fmtMoney2(bal)}</div>
+            </td>
+            <td><span class="badge-sc ${badgeMap[it.status] || 'badge-royal'}">${esc(it.status || 'Requested')}</span></td>
+            <td class="whitespace-nowrap">
+              <div class="flex gap-1.5">
+                <button type="button" class="btn-sc btn-gold" style="padding:5px 10px;font-size:11.5px;" data-open-qt="${esc(it._id)}">Open / PDF</button>
+                ${it.docType === 'Quotation' ? `<button type="button" class="btn-sc btn-secondary" style="padding:5px 9px;font-size:11px;" data-conv-qt="${esc(it._id)}" title="Convert to Sales Invoice">→ Sale Inv</button>` : ''}
+                <button type="button" class="btn-sc btn-danger" style="padding:5px 9px;font-size:11.5px;" data-del-qt="${esc(it._id)}">Delete</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('[data-open-qt]').forEach(b => b.onclick = () => openQuotationPanel(quotationItems.find(x => x._id === b.dataset.openQt)));
+      tbody.querySelectorAll('[data-conv-qt]').forEach(b => b.onclick = () => {
+        const it = quotationItems.find(x => x._id === b.dataset.convQt);
+        if (!it) return;
+        openQuotationPanel(it);
+        convertToSalesInvoice();
+      });
+      tbody.querySelectorAll('[data-del-qt]').forEach(b => b.onclick = () => {
+        const it = quotationItems.find(x => x._id === b.dataset.delQt);
+        askConfirm(`Delete quotation #${it?.invoiceNo || it?.id}?`, () => deleteQuotation(b.dataset.delQt));
+      });
+    }
+
+    async function saveQuotation(e) {
+      e.preventDefault();
+      const data = readQuotationFormData();
+      const id = data._id;
+      delete data._id;
+      try {
+        showLoading(true);
+        if (id) await apiFetch('/api/admin/quotations/' + id, { method: 'PATCH', body: JSON.stringify(data) });
+        else await apiFetch('/api/admin/quotations', { method: 'POST', body: JSON.stringify(data) });
+        closeAllPanels();
+        await Promise.all([loadQuotations(), loadSummary()]);
+        showToast(id ? 'Quotation updated' : 'Quotation saved');
+      } catch (err) { showToast(err.message, true); }
+      finally { showLoading(false); }
+    }
+
+    async function deleteQuotation(id) {
+      try {
+        showLoading(true);
+        await apiFetch('/api/admin/quotations/' + id, { method: 'DELETE' });
+        await Promise.all([loadQuotations(), loadSummary()]);
+        showToast('Quotation deleted');
+      } catch (err) { showToast(err.message, true); }
+      finally { showLoading(false); }
+    }
+
+    // ---------- OPERATIONS TABLES ----------
+    async function loadBookings() {
+      const res = await apiFetch('/api/admin/bookings');
+      const items = res.bookings || [];
+      const tbody = document.getElementById('booking-rows');
+      if (!items.length) { tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-[#8a94a6]">No repair bookings yet.</td></tr>`; return; }
+      tbody.innerHTML = items.map(b => `
+        <tr>
+          <td class="whitespace-nowrap text-xs text-[#8a94a6]">${esc(fmtDate(b.createdAt))}</td>
+          <td class="whitespace-nowrap font-semibold text-white tabular-nums">${esc(b.id)}</td>
+          <td class="capitalize">${esc(b.deviceType)}</td>
+          <td class="whitespace-nowrap tabular-nums">${esc(b.dateSlot)}</td>
+          <td class="whitespace-nowrap tabular-nums">${esc(b.contactPhone)}</td>
+          <td><select id="status-${esc(b._id)}" class="sc-select" style="padding:6px 8px;font-size:12px;min-width:120px;">${STATUSES.map(s => `<option value="${esc(s)}" ${b.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></td>
+          <td><input id="est-${esc(b._id)}" type="number" class="sc-input tabular-nums" style="width:88px;padding:6px 8px;font-size:12px;" value="${esc(b.estimate ?? '')}" /></td>
+          <td><input id="final-${esc(b._id)}" type="number" class="sc-input tabular-nums" style="width:88px;padding:6px 8px;font-size:12px;" value="${esc(b.finalAmount ?? '')}" /></td>
+          <td class="whitespace-nowrap"><div class="flex gap-1.5">
+            <button type="button" class="btn-sc btn-gold" style="padding:5px 12px;font-size:11.5px;" data-save-bk="${esc(b._id)}">Save</button>
+            <a href="${esc(waReplyUrl(b.contactPhone, `Hello from Super Computers regarding ticket ${b.id} (${b.deviceType}) — Status: ${b.status}.`))}" target="_blank" rel="noopener" class="btn-sc btn-secondary" style="padding:5px 9px;font-size:11.5px;">WA</a>
+          </div></td>
+        </tr>`).join('');
+      tbody.querySelectorAll('[data-save-bk]').forEach(btn => btn.onclick = () => saveBooking(btn.dataset.saveBk));
+    }
+
+    async function saveBooking(id) {
+      try {
+        await apiFetch('/api/admin/bookings/' + id, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: document.getElementById('status-' + id).value,
+            estimate: document.getElementById('est-' + id).value === '' ? null : Number(document.getElementById('est-' + id).value),
+            finalAmount: document.getElementById('final-' + id).value === '' ? null : Number(document.getElementById('final-' + id).value)
+          })
+        });
+        showToast('Booking updated');
+      } catch (err) { showToast(err.message, true); }
+    }
+
+    function renderC2cRatePreview() {
+      const calc = (id, out) => {
+        const pct = Math.max(0, Number(document.getElementById(id)?.value || 0));
+        const fee = Math.round(10000 * pct) / 100;
+        const el = document.getElementById(out);
+        if (el) el.textContent = `On ₹10,000 → ${fmtINR(fee)} fee (${fmtINR(10000 - fee)} payout)`;
+      };
+      calc('rate-visa', 'prev-visa');
+      calc('rate-mc', 'prev-mc');
+      calc('rate-rupay', 'prev-rupay');
+    }
+
+    async function loadC2cRatesAdmin() {
+      try {
+        const res = await fetch(API_BASE + '/api/c2c-rates');
+        const data = await res.json();
+        if (data.success && data.rates) {
+          document.getElementById('rate-visa').value = data.rates.VISA ?? 2;
+          document.getElementById('rate-mc').value = data.rates.MASTERCARD ?? 2.3;
+          document.getElementById('rate-rupay').value = data.rates.RUPAY ?? 2.3;
+          document.getElementById('rate-note').value = data.rates.note || 'Instant payout with valid KYC.';
+          renderC2cRatePreview();
+        }
+      } catch {}
+    }
+
+    async function saveC2cRates() {
+      const payload = {
+        VISA: Number(document.getElementById('rate-visa').value || 0),
+        MASTERCARD: Number(document.getElementById('rate-mc').value || 0),
+        RUPAY: Number(document.getElementById('rate-rupay').value || 0),
+        note: document.getElementById('rate-note').value.trim()
+      };
+      try {
+        showLoading(true);
+        await apiFetch('/api/admin/c2c-rates', { method: 'PATCH', body: JSON.stringify(payload) });
+        renderC2cRatePreview();
+        showToast('Card charges updated on live site');
+      } catch (err) {
+        showToast('Failed to save card charges: ' + err.message, true);
+      } finally { showLoading(false); }
+    }
+
+    async function loadC2C() {
+      await loadC2cRatesAdmin();
+      const res = await apiFetch('/api/admin/c2c');
+      const items = res.items || [];
+      document.getElementById('c2c-rows').innerHTML = items.length ? items.map(x => `
+        <tr>
+          <td class="whitespace-nowrap text-xs text-[#8a94a6]">${esc(fmtDate(x.createdAt))}</td>
+          <td class="tabular-nums text-white font-semibold">${esc(x.id)}</td>
+          <td>${esc(x.brand)}</td>
+          <td class="tabular-nums font-semibold text-white">${fmtINR(x.amount)}</td>
+          <td>${esc(x.name)}</td>
+          <td class="tabular-nums whitespace-nowrap">${esc(x.phone)} <a href="${esc(waReplyUrl(x.phone, `Hello ${x.name}, regarding your Card-to-Cash request ${x.id} (${x.brand} ${fmtINR(x.amount)}) at Super Computers.`))}" target="_blank" rel="noopener" class="ml-2 text-xs text-[#e5cc99] underline">WhatsApp</a></td>
+        </tr>`).join('') : `<tr><td colspan="6" class="text-center py-8 text-[#8a94a6]">No Card-to-Cash requests yet.</td></tr>`;
+    }
+
+    async function loadCSC() {
+      const res = await apiFetch('/api/admin/csc');
+      const items = res.items || [];
+      document.getElementById('csc-rows').innerHTML = items.length ? items.map(x => `
+        <tr>
+          <td class="whitespace-nowrap text-xs text-[#8a94a6]">${esc(fmtDate(x.createdAt))}</td>
+          <td class="tabular-nums text-white font-semibold">${esc(x.id)}</td>
+          <td class="uppercase text-xs">${esc(x.service)}</td>
+          <td class="whitespace-nowrap tabular-nums">${esc(x.date)}</td>
+          <td>${esc(x.name)}</td>
+          <td class="tabular-nums">${esc(x.phone)}</td>
+          <td class="max-w-xs text-xs text-[#cfd5e1]">${esc(x.notes || '—')} <a href="${esc(waReplyUrl(x.phone, `Hello ${x.name}, regarding your CSC Seva appointment ${x.id} (${x.service}) at Super Computers.`))}" target="_blank" rel="noopener" class="ml-1.5 text-[#e5cc99] underline">WhatsApp</a></td>
+        </tr>`).join('') : `<tr><td colspan="7" class="text-center py-8 text-[#8a94a6]">No CSC bookings yet.</td></tr>`;
+    }
+
+    async function loadContact() {
+      const res = await apiFetch('/api/admin/contacts');
+      const items = res.items || [];
+      document.getElementById('contact-rows').innerHTML = items.length ? items.map(x => `
+        <tr>
+          <td class="whitespace-nowrap text-xs text-[#8a94a6]">${esc(fmtDate(x.createdAt))}</td>
+          <td class="tabular-nums text-white font-semibold">${esc(x.id)}</td>
+          <td>${esc(x.name)}</td>
+          <td>${esc(x.email)}</td>
+          <td class="tabular-nums">${esc(x.phone || '—')}</td>
+          <td>${esc(x.subject)}</td>
+          <td class="max-w-xs text-xs text-[#cfd5e1]">${esc(x.message)} ${x.phone ? `<a href="${esc(waReplyUrl(x.phone, `Hello ${x.name}, thank you for contacting Super Computers regarding "${x.subject}".`))}" target="_blank" rel="noopener" class="ml-1.5 text-[#e5cc99] underline">WhatsApp</a>` : ''}</td>
+        </tr>`).join('') : `<tr><td colspan="7" class="text-center py-8 text-[#8a94a6]">No contact messages yet.</td></tr>`;
+    }
+
+    async function loadAll() {
+      showLoading(true);
+      try {
+        await Promise.all([loadCctvs(), loadProducts(), loadQuotations(), loadBookings(), loadC2C(), loadCSC(), loadContact()]);
+        await loadSummary();
+      } catch (err) { showToast('Refresh error: ' + err.message, true); }
+      finally { showLoading(false); }
+    }
+
+    // ---------- INIT ----------
+    document.addEventListener('DOMContentLoaded', async () => {
+      detectPreviewMode();
+
+      // CCTV Dropzone
+      const cDrop = document.getElementById('cctv-dropzone');
+      const cFile = document.getElementById('cctv-file-input');
+      const cUrl = document.getElementById('cctv-image-url');
+      const cClear = document.getElementById('cctv-clear-img');
+      cDrop.addEventListener('click', (e) => { if (e.target !== cClear) cFile.click(); });
+      cDrop.addEventListener('dragover', (e) => { e.preventDefault(); cDrop.classList.add('is-dragover'); });
+      cDrop.addEventListener('dragleave', () => cDrop.classList.remove('is-dragover'));
+      const handleCctvImg = async (file) => {
+        if (!file) return;
+        try { cctvUploadedDataUrl = await compressImageFile(file); cUrl.value = ''; updateCctvPreview(cctvUploadedDataUrl); showToast('Photo optimized'); }
+        catch (err) { showToast(err.message, true); }
+      };
+      cDrop.addEventListener('drop', (e) => { e.preventDefault(); cDrop.classList.remove('is-dragover'); handleCctvImg(e.dataTransfer.files?.[0]); });
+      cFile.addEventListener('change', () => handleCctvImg(cFile.files?.[0]));
+      cUrl.addEventListener('input', () => {
+        const v = cUrl.value.trim();
+        if (v) { cctvUploadedDataUrl = ''; updateCctvPreview(v); }
+        else if (!cctvUploadedDataUrl) updateCctvPreview('');
+      });
+      cClear.addEventListener('click', (e) => { e.stopPropagation(); cctvUploadedDataUrl = ''; cUrl.value = ''; cFile.value = ''; updateCctvPreview(''); });
+
+      // Product Dropzone
+      const pDrop = document.getElementById('prod-dropzone');
+      const pFile = document.getElementById('prod-file-input');
+      pDrop.addEventListener('click', () => pFile.click());
+      pDrop.addEventListener('dragover', (e) => { e.preventDefault(); pDrop.classList.add('is-dragover'); });
+      pDrop.addEventListener('dragleave', () => pDrop.classList.remove('is-dragover'));
+      const handleProdImg = async (file) => {
+        if (!file) return;
+        try { const url = await compressImageFile(file); productImages.push(url); renderProductImageChips(); showToast('Product photo added'); }
+        catch (err) { showToast(err.message, true); }
+      };
+      pDrop.addEventListener('drop', (e) => { e.preventDefault(); pDrop.classList.remove('is-dragover'); handleProdImg(e.dataTransfer.files?.[0]); });
+      pFile.addEventListener('change', () => handleProdImg(pFile.files?.[0]));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAllPanels();
+          document.getElementById('confirm-overlay').classList.remove('is-open');
+          document.getElementById('pdf-share-overlay').classList.remove('is-open');
+        }
+      });
+
+      // Auto-login
+      const saved = localStorage.getItem('sc_admin_key');
+      if (!saved) return;
+      adminKey = saved;
+      try {
+        showLoading(true);
+        const res = await apiFetch('/api/admin/summary');
+        if (!res.success) throw new Error('auth');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        await loadAll();
+      } catch {
+        adminKey = null;
+        localStorage.removeItem('sc_admin_key');
+      } finally { showLoading(false); }
+    });
+  </script>
+</body>
+</html>

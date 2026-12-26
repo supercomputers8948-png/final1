@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/server.js" },
+    { "source": "/pdfs/(.*)", "destination": "/server.js" },
+    { "source": "/cctvs", "destination": "/cctvs.html" },
+    { "source": "/track", "destination": "/track.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin-product", "destination": "/admin_product.html" }
+  ]
+}

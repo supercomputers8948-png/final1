@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Track Repair Ticket — Super Computers</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="https://i.ibb.co/Xf9yV8WC/sc-logo.jpg" type="image/jpeg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="sc-header">
+    <div class="sc-container h-[72px] flex items-center justify-between gap-4">
+      <a href="index.html#home" class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-white border border-[#e4dfd3] overflow-hidden shrink-0">
+          <img src="https://i.ibb.co/Xf9yV8WC/sc-logo.jpg" alt="Super Computers logo" class="w-full h-full object-cover" />
+        </div>
+        <span class="font-serif text-2xl font-semibold text-[#141a24]">Super Computers</span>
+      </a>
+      <nav class="flex items-center gap-2 text-sm">
+        <a href="index.html#home" class="sc-nav-link hidden sm:inline-block">Home</a>
+        <a href="cctvs.html" class="sc-nav-link hidden sm:inline-block">CCTV Systems</a>
+        <a href="index.html#book" class="btn-sc btn-secondary btn-sc-sm">Book Repair</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sc-container flex-1 flex items-center justify-center py-14">
+    <div class="w-full max-w-lg sc-card-pearl p-8 md:p-10 space-y-6 reveal-up">
+      <div class="text-center space-y-2">
+        <p class="eyebrow justify-center">Live Ticket Status</p>
+        <h1 class="text-4xl font-semibold m-0">Track Your Repair</h1>
+        <p class="text-sm text-[#667085] m-0">Enter your Ticket ID or the phone number registered at drop-off.</p>
+      </div>
+
+      <form id="track-form" onsubmit="track(event)" class="space-y-4">
+        <div>
+          <label class="sc-label" for="phone">Ticket ID or Phone Number</label>
+          <input id="phone" class="sc-input tabular-nums" placeholder="TF2026-AB12CD34 or 9876543210" required />
+        </div>
+        <button type="submit" class="btn-sc btn-primary w-full">Check Status</button>
+      </form>
+
+      <div id="result" class="hidden rounded-xl border border-[#e4dfd3] bg-white p-5 space-y-3 text-sm">
+        <div class="flex items-center justify-between border-b border-[#e4dfd3] pb-3">
+          <span id="r-id" class="font-semibold text-[#141a24] tabular-nums"></span>
+          <span id="r-status" class="badge-sc badge-gold"></span>
+        </div>
+        <dl class="space-y-2 m-0 text-[#343d4e]">
+          <div class="flex justify-between gap-4"><dt class="text-[#667085]">Device</dt><dd id="r-device" class="font-medium m-0 capitalize text-right"></dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-[#667085]">Date Slot</dt><dd id="r-slot" class="font-medium m-0 tabular-nums text-right"></dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-[#667085]">Estimate</dt><dd id="r-est" class="font-medium m-0 tabular-nums text-right"></dd></div>
+          <div id="r-final-row" class="hidden flex justify-between gap-4"><dt class="text-[#667085]">Final Amount</dt><dd id="r-final" class="font-semibold text-[#141a24] m-0 tabular-nums text-right"></dd></div>
+        </dl>
+        <div class="pt-2 border-t border-[#e4dfd3]">
+          <p class="text-[11px] uppercase tracking-wider text-[#667085] font-semibold mb-1">Service Notes</p>
+          <p id="r-notes" class="text-[#343d4e] m-0"></p>
+        </div>
+      </div>
+
+      <div id="error" class="hidden rounded-xl border border-[#8a2c3c]/25 bg-[#faeff1] text-[#8a2c3c] text-sm px-4 py-3 text-center"></div>
+
+      <p class="text-center text-xs text-[#667085] m-0 pt-2">
+        Need immediate assistance? <a href="https://wa.me/918495098948" target="_blank" rel="noopener" class="underline text-[#22385e] font-medium">Message on WhatsApp</a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:10000' : '';
+    const fmtINR = (x) => '₹' + Number(x || 0).toLocaleString('en-IN');
+
+    async function track(e) {
+      e.preventDefault();
+      const query = document.getElementById('phone').value.trim();
+      const resultDiv = document.getElementById('result');
+      const errorDiv = document.getElementById('error');
+      resultDiv.classList.add('hidden');
+      errorDiv.classList.add('hidden');
+
+      if (!query) return;
+
+      try {
+        const res = await fetch(API_BASE + '/api/track?phone=' + encodeURIComponent(query));
+        const data = await res.json();
+        if (!data.success || !data.booking) {
+          errorDiv.textContent = data.message || 'No booking found for this number or Ticket ID.';
+          errorDiv.classList.remove('hidden');
+          return;
+        }
+        const b = data.booking;
+        document.getElementById('r-id').textContent = b.id || 'N/A';
+        document.getElementById('r-status').textContent = b.status || 'Pending';
+        document.getElementById('r-device').textContent = b.deviceType || 'Service';
+        document.getElementById('r-slot').textContent = b.dateSlot || '—';
+        document.getElementById('r-notes').textContent = b.description || '—';
+        document.getElementById('r-est').textContent = b.estimate != null ? fmtINR(b.estimate) : 'Pending inspection';
+        const finRow = document.getElementById('r-final-row');
+        if (b.finalAmount != null) {
+          document.getElementById('r-final').textContent = fmtINR(b.finalAmount);
+          finRow.classList.remove('hidden');
+        } else finRow.classList.add('hidden');
+
+        resultDiv.classList.remove('hidden');
+      } catch (err) {
+        errorDiv.textContent = 'Unable to connect to server: ' + err.message;
+        errorDiv.classList.remove('hidden');
+      }
+    }
+  </script>
+</body>
+</html>
