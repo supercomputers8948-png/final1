@@ -91,6 +91,8 @@ const safeFiles = {
   "/admin-product": "admin_product.html",
   "/admin_product.html": "admin_product.html",
   "/styles.css": "styles.css",
+  "/sitemap.xml": "sitemap.xml",
+  "/robots.txt": "robots.txt",
 };
 
 function resolveSafeFile(file) {
