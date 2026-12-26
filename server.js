@@ -1142,8 +1142,12 @@ app.post("/api/admin/quotations", checkAdminKey, async (req, res) => {
     const items = normalizeQuotationItems(body.items);
     const totalQty = items.reduce((s, x) => s + x.qty, 0);
     const subTotal = items.reduce((s, x) => s + x.amount, 0);
+    const docType = ["Quotation", "Tax Invoice", "Sales Invoice"].includes(body.docType) ? body.docType : "Quotation";
+    const taxRate = docType === "Tax Invoice" ? Math.min(28, Math.max(0, Number(body.taxRate || 0))) : 0;
+    const taxAmount = Math.round(subTotal * taxRate) / 100;
+    const totalAmount = Math.round((subTotal + taxAmount) * 100) / 100;
     const received = Math.max(0, Number(body.received || 0));
-    const balance = Math.max(0, subTotal - received);
+    const balance = Math.max(0, totalAmount - received);
     // Always auto-assign the next sequential invoice/quote number atomically
     const autoInvoiceNo = await allocateNextInvoiceNo();
     const id = "QT-" + new Date().getFullYear() + "-" + uuidv4().slice(0, 6).toUpperCase();
@@ -1152,7 +1156,7 @@ app.post("/api/admin/quotations", checkAdminKey, async (req, res) => {
     const doc = await Quotation.create({
       id,
       invoiceNo: autoInvoiceNo,
-      docType: ["Quotation", "Tax Invoice", "Sales Invoice"].includes(body.docType) ? body.docType : "Quotation",
+      docType,
       paymentMode: String(body.paymentMode || "UPI").trim(),
       date: String(body.date || today).trim(),
       customerName: String(body.customerName || "Customer").trim(),
@@ -1163,10 +1167,12 @@ app.post("/api/admin/quotations", checkAdminKey, async (req, res) => {
       items,
       totalQty,
       subTotal,
-      totalAmount: subTotal,
+      taxRate,
+      taxAmount,
+      totalAmount,
       received,
       balance,
-      amountInWords: amountToIndianWords(subTotal),
+      amountInWords: amountToIndianWords(totalAmount),
       terms: body.terms ? String(body.terms) : undefined,
       status: body.status || "Quoted",
       adminReply: String(body.adminReply || "").trim(),
@@ -1198,7 +1204,13 @@ app.patch("/api/admin/quotations/:id", checkAdminKey, async (req, res) => {
     }
     doc.totalQty = doc.items.reduce((s, x) => s + x.qty, 0);
     doc.subTotal = doc.items.reduce((s, x) => s + x.amount, 0);
-    doc.totalAmount = doc.subTotal;
+    if (typeof body.taxRate !== "undefined") {
+      doc.taxRate = doc.docType === "Tax Invoice" ? Math.min(28, Math.max(0, Number(body.taxRate || 0))) : 0;
+    } else if (doc.docType !== "Tax Invoice") {
+      doc.taxRate = 0;
+    }
+    doc.taxAmount = Math.round(doc.subTotal * (doc.taxRate || 0)) / 100;
+    doc.totalAmount = Math.round((doc.subTotal + doc.taxAmount) * 100) / 100;
     if (typeof body.received !== "undefined") doc.received = Math.max(0, Number(body.received || 0));
     doc.balance = Math.max(0, doc.totalAmount - (doc.received || 0));
     doc.amountInWords = amountToIndianWords(doc.totalAmount);
