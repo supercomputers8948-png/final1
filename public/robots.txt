@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin-product
+Disallow: /api/
+
+Sitemap: https://www.supercomputergaliveedu.in/sitemap.xml
