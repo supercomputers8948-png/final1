@@ -548,6 +548,7 @@
                 <option value="all">All Documents</option>
                 <option value="Quotation">Quotations</option>
                 <option value="Sales Invoice">Sales Invoices</option>
+                <option value="Tax Invoice">Tax Invoices</option>
               </select>
               <select id="qt-status-filter" class="sc-select sm:w-40" onchange="renderQuotations()">
                 <option value="all">All Status</option>
@@ -561,7 +562,7 @@
           </div>
 
           <p class="text-xs text-[#8a94a6] m-0">
-            Every customer quotation request arrives here &amp; on WhatsApp. Click <strong class="text-[#e5cc99]">Open / PDF</strong> to edit items, preview your exact <strong>SUPER COMPUTERS</strong> Quotation or Sales Invoice format, download PDF, or share on WhatsApp.
+            Every customer quotation request arrives here &amp; on WhatsApp. Click <strong class="text-[#e5cc99]">Open / PDF</strong> to edit items, preview your exact <strong>SUPER COMPUTERS</strong> Quotation, Sales Invoice, or Tax Invoice, download PDF, or share on WhatsApp.
           </p>
 
           <div class="sc-card p-1">
@@ -961,7 +962,8 @@
         <h2 id="qt-panel-title" class="text-xl font-semibold m-0 truncate">Quotation / Sales Invoice</h2>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="qt-convert-btn" type="button" onclick="convertToSalesInvoice()" class="btn-sc btn-secondary btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">→ Sales Invoice</button>
+        <button id="qt-convert-btn" type="button" onclick="convertToDocType('Sales Invoice')" class="btn-sc btn-secondary btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">→ Sales Invoice</button>
+        <button id="qt-convert-tax-btn" type="button" onclick="convertToDocType('Tax Invoice')" class="btn-sc btn-secondary btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">→ Tax Invoice</button>
         <button type="button" onclick="downloadQuotationPdf()" class="btn-sc btn-secondary btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">Download PDF</button>
         <button type="button" onclick="printCurrentQuotation()" class="btn-sc btn-secondary btn-sc-sm" style="padding:7px 11px;font-size:11.5px;">Print</button>
         <button id="qt-wa-pdf-btn" type="button" onclick="shareQuotationPdfWhatsApp()" class="btn-sc btn-gold btn-sc-sm" style="padding:7px 13px;font-size:11.5px;">Share PDF on WhatsApp →</button>
@@ -978,9 +980,10 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label class="sc-label" for="qt-doc-type">Document</label>
-              <select id="qt-doc-type" class="sc-select" onchange="renderQuotationPaper()">
+              <select id="qt-doc-type" class="sc-select" onchange="onQtDocTypeChange()">
                 <option value="Quotation">Quotation</option>
                 <option value="Sales Invoice">Sales Invoice</option>
+                <option value="Tax Invoice">Tax Invoice</option>
               </select>
             </div>
             <div>
@@ -1016,6 +1019,22 @@
               <label class="sc-label" for="qt-cust-address">Address (optional)</label>
               <input id="qt-cust-address" class="sc-input" placeholder="Galiveedu" oninput="renderQuotationPaper()" />
             </div>
+            <div id="qt-tax-fields" class="hidden sm:col-span-2 grid sm:grid-cols-2 gap-3 rounded-xl border border-[#d7be89]/30 bg-[#d7be89]/[0.05] p-3">
+              <div>
+                <label class="sc-label" for="qt-cust-gstin">Customer GSTIN (optional)</label>
+                <input id="qt-cust-gstin" class="sc-input uppercase tabular-nums" placeholder="37XXXXX0000X1Z5" oninput="renderQuotationPaper()" />
+              </div>
+              <div>
+                <label class="sc-label" for="qt-tax-rate">GST Rate (Tax Invoice)</label>
+                <select id="qt-tax-rate" class="sc-select" onchange="renderQuotationPaper()">
+                  <option value="0">0% (No Tax)</option>
+                  <option value="18" selected>18% (CGST 9% + SGST 9%)</option>
+                  <option value="12">12% (CGST 6% + SGST 6%)</option>
+                  <option value="28">28% (CGST 14% + SGST 14%)</option>
+                  <option value="5">5% (CGST 2.5% + SGST 2.5%)</option>
+                </select>
+              </div>
+            </div>
           </div>
 
           <!-- Line Items Editor -->
@@ -1025,6 +1044,8 @@
               <button type="button" onclick="addQtItemRow()" class="btn-sc btn-secondary" style="padding:4px 10px;font-size:11px;">+ Add Item Row</button>
             </div>
             <div id="qt-items-editor" class="space-y-2"></div>
+            <datalist id="qt-item-suggestions"></datalist>
+            <p class="text-[10.5px] text-[#8a94a6] m-0">Start typing an item name to pick from past bills, CCTV cameras, or shop products — saved rate &amp; HSN auto-fill automatically.</p>
           </div>
 
           <div class="grid sm:grid-cols-3 gap-3">
@@ -1113,7 +1134,7 @@
     const TAB_META = {
       cctvs: { title: 'CCTV Catalog Manager', sub: 'Upload, edit, delete, and rank CP Plus, Hikvision & Trueview systems.', addLabel: '+ Upload CCTV' },
       products: { title: 'Shop Products Manager', sub: 'Add, edit, delete, and control offers across all store categories.', addLabel: '+ Add Product' },
-      quotations: { title: 'Quotations & Sales Invoices', sub: 'Answer customer quotation requests and issue official SUPER COMPUTERS sales invoices.', addLabel: '+ New Quotation' },
+      quotations: { title: 'Quotations & Invoices', sub: 'Issue official SUPER COMPUTERS Quotations, Sales Invoices, and Tax Invoices.', addLabel: '+ New Quotation' },
       bookings: { title: 'Repair & Survey Bookings', sub: 'Update ticket status, estimates, and reply directly on WhatsApp.', addLabel: '' },
       c2c: { title: 'Card-to-Cash Requests', sub: 'Review slot appointments and follow up on WhatsApp.', addLabel: '' },
       csc: { title: 'CSC Digital Seva', sub: 'Manage citizen appointments and issue tokens.', addLabel: '' },
@@ -1881,9 +1902,12 @@
       const totalQty = items.reduce((s, x) => s + Number(x.qty || 0), 0);
       const totalAmt = items.reduce((s, x) => s + (Number(x.qty || 0) * Number(x.unitPrice || 0)), 0);
       const received = Math.max(0, Number(q.received || 0));
-      const balance = Math.max(0, totalAmt - received);
-      const words = amountToIndianWords(totalAmt);
-      const docHeading = q.docType === 'Sales Invoice' ? 'Sales Invoice' : 'Quotation';
+      const docHeading = ['Tax Invoice', 'Sales Invoice', 'Quotation'].includes(q.docType) ? q.docType : 'Quotation';
+      const taxRate = docHeading === 'Tax Invoice' ? Math.max(0, Number(q.taxRate || 0)) : 0;
+      const taxAmt = Math.round(totalAmt * taxRate) / 100;
+      const grandTotal = Math.round((totalAmt + taxAmt) * 100) / 100;
+      const balance = Math.max(0, grandTotal - received);
+      const words = amountToIndianWords(grandTotal);
 
       const rows = items.length ? items.map((it, i) => `
         <tr>
@@ -1921,6 +1945,7 @@
               <div style="font-size:9px;color:#4b5563;font-weight:700;">Bill To:</div>
               <div style="font-weight:700;font-size:11px;margin-top:2px;">${esc(q.customerName || 'Customer')}</div>
               ${q.customerAddress ? `<div style="font-size:9.5px;color:#374151;">${esc(q.customerAddress)}</div>` : ''}
+              ${docHeading === 'Tax Invoice' && q.customerGstin ? `<div style="font-size:9.5px;color:#374151;">GSTIN: ${esc(q.customerGstin)}</div>` : ''}
               <div style="font-size:9.5px;margin-top:2px;"><strong>Contact No:</strong> ${esc(q.customerPhone || '—')}</div>
             </td>
             <td colspan="3" style="width:48%;">
@@ -1946,16 +1971,24 @@
             <td style="text-align:right;">${fmtMoney2(totalAmt)}</td>
           </tr>
           <tr>
-            <td colspan="4" rowspan="4" style="vertical-align:top;padding:6px 8px;background:#fff;">
-              <div style="font-size:9px;color:#4b5563;"><em>Official billing powered by Vyapar</em></div>
-              ${q.notes ? `<div style="font-size:9.5px;color:#111827;margin-top:6px;"><strong>Customer Note:</strong> ${esc(q.notes)}</div>` : ''}
+            <td colspan="4" rowspan="${taxRate > 0 ? 6 : 4}" style="vertical-align:top;padding:6px 8px;background:#fff;">
+              ${q.notes ? `<div style="font-size:9.5px;color:#111827;"><strong>Customer Note:</strong> ${esc(q.notes)}</div>` : ''}
             </td>
             <td style="font-size:9.5px;">Sub Total</td>
             <td style="text-align:right;font-size:9.5px;">${fmtMoney2(totalAmt)}</td>
           </tr>
+          ${taxRate > 0 ? `
+          <tr>
+            <td style="font-size:9.5px;">CGST (${taxRate / 2}%)</td>
+            <td style="text-align:right;font-size:9.5px;">${fmtMoney2(taxAmt / 2)}</td>
+          </tr>
+          <tr>
+            <td style="font-size:9.5px;">SGST (${taxRate / 2}%)</td>
+            <td style="text-align:right;font-size:9.5px;">${fmtMoney2(taxAmt / 2)}</td>
+          </tr>` : ''}
           <tr style="font-weight:700;">
             <td style="font-size:10px;">Total</td>
-            <td style="text-align:right;font-size:10px;">${fmtMoney2(totalAmt)}</td>
+            <td style="text-align:right;font-size:10px;">${fmtMoney2(grandTotal)}</td>
           </tr>
           <tr>
             <td colspan="2" style="padding:4px 6px;">
@@ -2013,6 +2046,8 @@
         customerName: document.getElementById('qt-cust-name').value.trim(),
         customerPhone: document.getElementById('qt-cust-phone').value.trim(),
         customerAddress: document.getElementById('qt-cust-address').value.trim(),
+        customerGstin: (document.getElementById('qt-cust-gstin')?.value || '').trim().toUpperCase(),
+        taxRate: document.getElementById('qt-doc-type').value === 'Tax Invoice' ? Number(document.getElementById('qt-tax-rate')?.value || 0) : 0,
         received: Math.max(0, Number(document.getElementById('qt-received').value || 0)),
         paymentMode: document.getElementById('qt-payment-mode').value || 'UPI',
         adminReply: document.getElementById('qt-reply').value.trim(),
@@ -2021,11 +2056,61 @@
       };
     }
 
+    // Build saved item dictionary from past invoices/quotes + CCTV catalog + shop products + common parts
+    let qtItemCatalog = new Map();
+    function rebuildQtItemSuggestions() {
+      qtItemCatalog = new Map();
+      const addEntry = (name, unitPrice, hsn = '') => {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!qtItemCatalog.has(key)) {
+          qtItemCatalog.set(key, { name: clean, unitPrice: Number(unitPrice || 0), hsn: String(hsn || '').trim() });
+        }
+      };
+
+      // 1) Past quotation / invoice items (highest priority — admin's own saved names & rates!)
+      quotationItems.forEach(q => {
+        (q.items || []).forEach(it => addEntry(it.name, it.unitPrice, it.hsn));
+      });
+      // 2) CCTV catalog items
+      cctvItems.forEach(c => {
+        const mrp = Number(c.price || 0);
+        const off = Number(c.offerPercentage || 0);
+        addEntry(c.title, off > 0 ? Math.round(mrp * (100 - off) / 100) : mrp, '8525');
+      });
+      // 3) Shop products
+      productItems.forEach(p => {
+        const mrp = Number(p.price || 0);
+        const off = Number(p.offerPercentage || 0);
+        addEntry(p.title, off > 0 ? Math.round(mrp * (100 - off) / 100) : mrp, '');
+      });
+      // 4) Common CCTV & service line items
+      [
+        ['Hikvision 2mp 4channel', 4500, '8521'],
+        ['TRUEVIEW 2MP DUAL LIGHT CAMERA', 1650, '8525'],
+        ['4channel smps', 800, '8504'],
+        ['500gb hdd', 3499, '8471'],
+        ['1TB Surveillance HDD', 4250, '8471'],
+        ['Bnc &dc&pvc boc', 400, '8536'],
+        ['90 meters cable', 1800, '8544'],
+        ['CCTV Installation Charges', 1500, '9987']
+      ].forEach(([n, p, h]) => addEntry(n, p, h));
+
+      const dl = document.getElementById('qt-item-suggestions');
+      if (dl) {
+        dl.innerHTML = Array.from(qtItemCatalog.values())
+          .map(e => `<option value="${esc(e.name)}">${e.unitPrice ? fmtINR(e.unitPrice) : ''}</option>`)
+          .join('');
+      }
+    }
+
     function renderQtItemsEditor() {
+      rebuildQtItemSuggestions();
       const box = document.getElementById('qt-items-editor');
       box.innerHTML = qtEditorRows.map((r, i) => `
         <div class="grid grid-cols-12 gap-1.5 items-center">
-          <input data-qri="${i}" data-qrf="name" value="${esc(r.name)}" placeholder="Item name" class="sc-input col-span-12 sm:col-span-5" style="padding:8px 9px;font-size:13px;" />
+          <input list="qt-item-suggestions" autocomplete="off" data-qri="${i}" data-qrf="name" value="${esc(r.name)}" placeholder="Item name (type to search saved)" class="sc-input col-span-12 sm:col-span-5" style="padding:8px 9px;font-size:13px;" />
           <input data-qri="${i}" data-qrf="hsn" value="${esc(r.hsn || '')}" placeholder="HSN" class="sc-input col-span-3 sm:col-span-2" style="padding:8px 7px;font-size:12px;" />
           <input data-qri="${i}" data-qrf="qty" type="number" min="0" step="1" value="${esc(r.qty)}" placeholder="Qty" class="sc-input col-span-3 sm:col-span-2 tabular-nums text-right" style="padding:8px 7px;font-size:13px;" />
           <input data-qri="${i}" data-qrf="unitPrice" type="number" min="0" step="0.01" value="${esc(r.unitPrice)}" placeholder="Rate" class="sc-input col-span-4 sm:col-span-2 tabular-nums text-right" style="padding:8px 7px;font-size:13px;" />
@@ -2037,6 +2122,22 @@
           const idx = Number(inp.dataset.qri);
           const f = inp.dataset.qrf;
           qtEditorRows[idx][f] = (f === 'qty' || f === 'unitPrice') ? Number(inp.value || 0) : inp.value;
+          // Auto-fill saved price & HSN when admin picks/matches a saved item
+          if (f === 'name') {
+            const match = qtItemCatalog.get(inp.value.trim().toLowerCase());
+            if (match) {
+              if (!Number(qtEditorRows[idx].unitPrice) && match.unitPrice) {
+                qtEditorRows[idx].unitPrice = match.unitPrice;
+                const rateEl = box.querySelector(`[data-qri="${idx}"][data-qrf="unitPrice"]`);
+                if (rateEl) rateEl.value = match.unitPrice;
+              }
+              if (!qtEditorRows[idx].hsn && match.hsn) {
+                qtEditorRows[idx].hsn = match.hsn;
+                const hsnEl = box.querySelector(`[data-qri="${idx}"][data-qrf="hsn"]`);
+                if (hsnEl) hsnEl.value = match.hsn;
+              }
+            }
+          }
           renderQuotationPaper();
         });
       });
@@ -2081,11 +2182,14 @@
       document.getElementById('qt-cust-name').value = q?.customerName || '';
       document.getElementById('qt-cust-phone').value = q?.customerPhone || '';
       document.getElementById('qt-cust-address').value = q?.customerAddress || '';
+      const gstinEl = document.getElementById('qt-cust-gstin');
+      if (gstinEl) gstinEl.value = q?.customerGstin || '';
+      const taxEl = document.getElementById('qt-tax-rate');
+      if (taxEl) taxEl.value = String(q?.taxRate ?? (q?.docType === 'Tax Invoice' ? 18 : 0));
       document.getElementById('qt-received').value = q?.received ?? 0;
       document.getElementById('qt-payment-mode').value = q?.paymentMode || 'UPI';
       document.getElementById('qt-reply').value = q?.adminReply || '';
-      const convBtn = document.getElementById('qt-convert-btn');
-      if (convBtn) convBtn.classList.toggle('hidden', (q?.docType === 'Sales Invoice'));
+      onQtDocTypeChange();
       document.getElementById('qt-terms').value = q?.terms || SC_DEFAULT_TERMS;
 
       qtEditorRows = Array.isArray(q?.items) && q.items.length
@@ -2135,16 +2239,31 @@
       win.document.close();
     }
 
-    function convertToSalesInvoice() {
+    function onQtDocTypeChange() {
+      const dt = document.getElementById('qt-doc-type').value;
+      const taxFields = document.getElementById('qt-tax-fields');
+      if (taxFields) taxFields.classList.toggle('hidden', dt !== 'Tax Invoice');
+      const convSale = document.getElementById('qt-convert-btn');
+      const convTax = document.getElementById('qt-convert-tax-btn');
+      if (convSale) convSale.classList.toggle('hidden', dt === 'Sales Invoice');
+      if (convTax) convTax.classList.toggle('hidden', dt === 'Tax Invoice');
+      renderQuotationPaper();
+    }
+
+    function convertToDocType(nextType) {
       const today = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
-      document.getElementById('qt-doc-type').value = 'Sales Invoice';
+      document.getElementById('qt-doc-type').value = nextType;
       document.getElementById('qt-status').value = 'Invoiced';
       document.getElementById('qt-date').value = today;
-      document.getElementById('qt-convert-btn').classList.add('hidden');
-      document.getElementById('qt-panel-title').textContent = `Sales Invoice #${document.getElementById('qt-inv-no').value || ''}`;
-      renderQuotationPaper();
-      showToast('Switched to Sales Invoice — click Save or Share PDF');
+      if (nextType === 'Tax Invoice' && !Number(document.getElementById('qt-tax-rate').value)) {
+        document.getElementById('qt-tax-rate').value = '18';
+      }
+      document.getElementById('qt-panel-title').textContent = `${nextType} #${document.getElementById('qt-inv-no').value || ''}`;
+      onQtDocTypeChange();
+      showToast(`Switched to ${nextType} — click Save or Share PDF`);
     }
+
+    function convertToSalesInvoice() { convertToDocType('Sales Invoice'); }
 
     function getPdfFilename(q) {
       const t = String(q.docType || 'Quotation').replace(/\s+/g, '-');
@@ -2258,7 +2377,8 @@
       if (!q.customerPhone) { showToast('Enter customer WhatsApp phone number', true); return; }
       if (!q.items.length) { showToast('Add at least one item first', true); return; }
       const filename = getPdfFilename(q);
-      const total = q.items.reduce((s, x) => s + x.amount, 0);
+      const subTotal = q.items.reduce((s, x) => s + x.amount, 0);
+      const total = q.docType === 'Tax Invoice' ? Math.round((subTotal + (subTotal * Number(q.taxRate || 0) / 100)) * 100) / 100 : subTotal;
       const caption = `Please find attached your ${q.docType} #${q.invoiceNo} from SUPER COMPUTERS (${fmtMoney2(total)}).` +
         (q.adminReply ? ` ${q.adminReply}` : '');
 
