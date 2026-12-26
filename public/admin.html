@@ -2025,11 +2025,11 @@
       const box = document.getElementById('qt-items-editor');
       box.innerHTML = qtEditorRows.map((r, i) => `
         <div class="grid grid-cols-12 gap-1.5 items-center">
-          <input data-qri="${i}" data-qrf="name" value="${esc(r.name)}" placeholder="Item name" class="sc-input col-span-5" style="padding:7px 8px;font-size:12px;" />
-          <input data-qri="${i}" data-qrf="hsn" value="${esc(r.hsn || '')}" placeholder="HSN" class="sc-input col-span-2" style="padding:7px 6px;font-size:12px;" />
-          <input data-qri="${i}" data-qrf="qty" type="number" min="0" step="1" value="${esc(r.qty)}" placeholder="Qty" class="sc-input col-span-2 tabular-nums text-right" style="padding:7px 6px;font-size:12px;" />
-          <input data-qri="${i}" data-qrf="unitPrice" type="number" min="0" step="0.01" value="${esc(r.unitPrice)}" placeholder="Rate" class="sc-input col-span-2 tabular-nums text-right" style="padding:7px 6px;font-size:12px;" />
-          <button type="button" data-qrm="${i}" class="btn-sc btn-danger col-span-1" style="padding:6px 4px;font-size:11px;" title="Remove">×</button>
+          <input data-qri="${i}" data-qrf="name" value="${esc(r.name)}" placeholder="Item name" class="sc-input col-span-12 sm:col-span-5" style="padding:8px 9px;font-size:13px;" />
+          <input data-qri="${i}" data-qrf="hsn" value="${esc(r.hsn || '')}" placeholder="HSN" class="sc-input col-span-3 sm:col-span-2" style="padding:8px 7px;font-size:12px;" />
+          <input data-qri="${i}" data-qrf="qty" type="number" min="0" step="1" value="${esc(r.qty)}" placeholder="Qty" class="sc-input col-span-3 sm:col-span-2 tabular-nums text-right" style="padding:8px 7px;font-size:13px;" />
+          <input data-qri="${i}" data-qrf="unitPrice" type="number" min="0" step="0.01" value="${esc(r.unitPrice)}" placeholder="Rate" class="sc-input col-span-4 sm:col-span-2 tabular-nums text-right" style="padding:8px 7px;font-size:13px;" />
+          <button type="button" data-qrm="${i}" class="btn-sc btn-danger col-span-2 sm:col-span-1" style="padding:7px 4px;font-size:12px;" title="Remove">×</button>
         </div>`).join('');
 
       box.querySelectorAll('[data-qri]').forEach(inp => {
