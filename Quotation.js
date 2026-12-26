@@ -28,6 +28,8 @@ const QuotationSchema = new mongoose.Schema({
   items: { type: [QuotationItemSchema], default: [] },
   totalQty: { type: Number, default: 0 },
   subTotal: { type: Number, default: 0 },
+  taxRate: { type: Number, default: 0, min: 0, max: 28 },
+  taxAmount: { type: Number, default: 0, min: 0 },
   totalAmount: { type: Number, default: 0 },
   received: { type: Number, default: 0 },
   balance: { type: Number, default: 0 },
