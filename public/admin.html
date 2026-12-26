@@ -984,8 +984,8 @@
               </select>
             </div>
             <div>
-              <label class="sc-label" for="qt-inv-no">Invoice / Quote No</label>
-              <input id="qt-inv-no" class="sc-input tabular-nums" placeholder="32" oninput="renderQuotationPaper()" />
+              <label class="sc-label" for="qt-inv-no">Invoice No <span class="text-[#e5cc99]">(Auto)</span></label>
+              <input id="qt-inv-no" class="sc-input tabular-nums opacity-85 cursor-not-allowed" readonly tabindex="-1" placeholder="Auto" title="Assigned automatically in sequence" />
             </div>
             <div>
               <label class="sc-label" for="qt-date">Date</label>
@@ -2060,12 +2060,22 @@
       document.getElementById('qt-paper-preview').innerHTML = buildOfficialInvoiceHtml(q, false);
     }
 
-    function openQuotationPanel(q) {
+    function computeLocalNextInvoiceNo() {
+      let maxNo = 31;
+      quotationItems.forEach(it => {
+        const parsed = parseInt(String(it.invoiceNo || '').replace(/[^0-9]/g, ''), 10);
+        if (Number.isFinite(parsed) && parsed > maxNo) maxNo = parsed;
+      });
+      return String(maxNo + 1);
+    }
+
+    async function openQuotationPanel(q) {
       const today = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
       document.getElementById('qt-db-id').value = q?._id || '';
-      document.getElementById('qt-panel-title').textContent = q ? `${q.docType || 'Quotation'} #${q.invoiceNo || q.id}` : 'New Quotation / Sales Invoice';
+      const initialNo = q?.invoiceNo || computeLocalNextInvoiceNo();
+      document.getElementById('qt-panel-title').textContent = q ? `${q.docType || 'Quotation'} #${q.invoiceNo || q.id}` : `New Quotation #${initialNo} (Auto)`;
       document.getElementById('qt-doc-type').value = q?.docType || 'Quotation';
-      document.getElementById('qt-inv-no').value = q?.invoiceNo || String(31 + quotationItems.length + 1);
+      document.getElementById('qt-inv-no').value = initialNo;
       document.getElementById('qt-date').value = q?.date || today;
       document.getElementById('qt-status').value = q?.status || 'Quoted';
       document.getElementById('qt-cust-name').value = q?.customerName || '';
@@ -2093,6 +2103,18 @@
 
       document.getElementById('panel-backdrop').classList.add('is-open');
       document.getElementById('quotation-panel').classList.add('is-open');
+
+      // For brand-new bills, sync the exact next guaranteed number from the backend counter
+      if (!q?._id) {
+        try {
+          const r = await apiFetch('/api/admin/quotations/next-number');
+          if (r && r.success && r.nextInvoiceNo && !document.getElementById('qt-db-id').value) {
+            document.getElementById('qt-inv-no').value = r.nextInvoiceNo;
+            document.getElementById('qt-panel-title').textContent = `New ${document.getElementById('qt-doc-type').value} #${r.nextInvoiceNo} (Auto)`;
+            renderQuotationPaper();
+          }
+        } catch {}
+      }
     }
 
     function printCurrentQuotation() {
@@ -2361,13 +2383,17 @@
       const data = readQuotationFormData();
       const id = data._id;
       delete data._id;
+      // Backend automatically assigns and locks the next sequential invoice number
+      delete data.invoiceNo;
       try {
         showLoading(true);
-        if (id) await apiFetch('/api/admin/quotations/' + id, { method: 'PATCH', body: JSON.stringify(data) });
-        else await apiFetch('/api/admin/quotations', { method: 'POST', body: JSON.stringify(data) });
+        let saved;
+        if (id) saved = await apiFetch('/api/admin/quotations/' + id, { method: 'PATCH', body: JSON.stringify(data) });
+        else saved = await apiFetch('/api/admin/quotations', { method: 'POST', body: JSON.stringify(data) });
+        const savedNo = saved?.item?.invoiceNo || '';
         closeAllPanels();
         await Promise.all([loadQuotations(), loadSummary()]);
-        showToast(id ? 'Quotation updated' : 'Quotation saved');
+        showToast(id ? `Updated ${data.docType}${savedNo ? ' #' + savedNo : ''}` : `Saved ${data.docType}${savedNo ? ' #' + savedNo : ''}`);
       } catch (err) { showToast(err.message, true); }
       finally { showLoading(false); }
     }
