@@ -518,6 +518,49 @@ app.patch("/api/admin/c2c-rates", checkAdminKey, async (req, res) => {
   }
 });
 
+// ---------- ATOMIC AUTO-INCREMENTING INVOICE / QUOTATION COUNTER ----------
+// Starts after #31 (existing Vyapar bill) so the first generated number is #32, then #33, #34...
+const INVOICE_COUNTER_KEY = "invoice_counter";
+const INVOICE_BASE_NUMBER = 31;
+
+async function getHighestExistingInvoiceNo() {
+  try {
+    const docs = await Quotation.find({}, { invoiceNo: 1 }).lean();
+    let maxNo = INVOICE_BASE_NUMBER;
+    for (const d of docs) {
+      const parsed = parseInt(String(d.invoiceNo || "").replace(/[^0-9]/g, ""), 10);
+      if (Number.isFinite(parsed) && parsed > maxNo) maxNo = parsed;
+    }
+    return maxNo;
+  } catch {
+    return INVOICE_BASE_NUMBER;
+  }
+}
+
+async function peekNextInvoiceNo() {
+  const existingMax = await getHighestExistingInvoiceNo();
+  const counterDoc = await Setting.findOne({ key: INVOICE_COUNTER_KEY }).lean();
+  const stored = counterDoc && Number.isFinite(Number(counterDoc.numValue)) ? Number(counterDoc.numValue) : 0;
+  return String(Math.max(stored, existingMax) + 1);
+}
+
+async function allocateNextInvoiceNo() {
+  // Ensure counter doc is at least as high as any existing invoice number in DB
+  const existingMax = await getHighestExistingInvoiceNo();
+  await Setting.findOneAndUpdate(
+    { key: INVOICE_COUNTER_KEY },
+    { $max: { numValue: existingMax }, $set: { updatedAt: new Date() } },
+    { upsert: true }
+  );
+  // Atomically increment by 1 — guaranteed unique across concurrent requests & deletions
+  const updated = await Setting.findOneAndUpdate(
+    { key: INVOICE_COUNTER_KEY },
+    { $inc: { numValue: 1 }, $set: { updatedAt: new Date() } },
+    { new: true, upsert: true }
+  );
+  return String(updated.numValue);
+}
+
 // PUBLIC QUOTATION REQUEST (saves to Admin Portal + alerts Admin WhatsApp)
 app.post("/api/quotations", async (req, res) => {
   try {
@@ -531,13 +574,13 @@ app.post("/api/quotations", async (req, res) => {
     const items = normalizeQuotationItems(body.items);
     const totalQty = items.reduce((s, x) => s + x.qty, 0);
     const subTotal = items.reduce((s, x) => s + x.amount, 0);
-    const count = await Quotation.countDocuments();
+    const nextInvoiceNo = await allocateNextInvoiceNo();
     const id = "QT-" + new Date().getFullYear() + "-" + uuidv4().slice(0, 6).toUpperCase();
     const today = new Date().toLocaleDateString("en-GB").replace(/\//g, "-");
 
     const doc = await Quotation.create({
       id,
-      invoiceNo: String(31 + count + 1),
+      invoiceNo: nextInvoiceNo,
       docType: "Quotation",
       date: today,
       customerName,
@@ -1072,7 +1115,17 @@ app.delete("/api/admin/cctvs/:id", checkAdminKey, async (req, res) => {
   }
 });
 
-// ---------- QUOTATIONS / TAX INVOICE ADMIN ----------
+// ---------- QUOTATIONS / SALES INVOICE ADMIN ----------
+app.get("/api/admin/quotations/next-number", checkAdminKey, async (req, res) => {
+  try {
+    const nextInvoiceNo = await peekNextInvoiceNo();
+    res.json({ success: true, nextInvoiceNo });
+  } catch (err) {
+    console.error("Next invoice number error:", err);
+    res.status(500).json({ success: false, message: "Failed to calculate next invoice number" });
+  }
+});
+
 app.get("/api/admin/quotations", checkAdminKey, async (req, res) => {
   try {
     const items = await Quotation.find().sort({ createdAt: -1 }).limit(300).lean();
@@ -1091,13 +1144,14 @@ app.post("/api/admin/quotations", checkAdminKey, async (req, res) => {
     const subTotal = items.reduce((s, x) => s + x.amount, 0);
     const received = Math.max(0, Number(body.received || 0));
     const balance = Math.max(0, subTotal - received);
-    const count = await Quotation.countDocuments();
+    // Always auto-assign the next sequential invoice/quote number atomically
+    const autoInvoiceNo = await allocateNextInvoiceNo();
     const id = "QT-" + new Date().getFullYear() + "-" + uuidv4().slice(0, 6).toUpperCase();
     const today = new Date().toLocaleDateString("en-GB").replace(/\//g, "-");
 
     const doc = await Quotation.create({
       id,
-      invoiceNo: String(body.invoiceNo || (31 + count + 1)).trim(),
+      invoiceNo: autoInvoiceNo,
       docType: ["Quotation", "Tax Invoice", "Sales Invoice"].includes(body.docType) ? body.docType : "Quotation",
       paymentMode: String(body.paymentMode || "UPI").trim(),
       date: String(body.date || today).trim(),
@@ -1132,9 +1186,11 @@ app.patch("/api/admin/quotations/:id", checkAdminKey, async (req, res) => {
     if (!doc) return res.status(404).json({ success: false, message: "Quotation not found" });
     const body = req.body || {};
 
-    ["invoiceNo", "date", "customerName", "customerPhone", "customerAddress", "customerGstin", "notes", "terms", "adminReply", "paymentMode"].forEach((k) => {
+    ["date", "customerName", "customerPhone", "customerAddress", "customerGstin", "notes", "terms", "adminReply", "paymentMode"].forEach((k) => {
       if (typeof body[k] !== "undefined") doc[k] = String(body[k] || "").trim();
     });
+    // Preserve existing invoice number automatically; assign one only if blank
+    if (!doc.invoiceNo) doc.invoiceNo = await allocateNextInvoiceNo();
     if (["Quotation", "Tax Invoice", "Sales Invoice"].includes(body.docType)) doc.docType = body.docType;
     if (body.status) doc.status = body.status;
     if (typeof body.items !== "undefined") {
