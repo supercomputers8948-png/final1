@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quick Product Manager — Super Computers</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="https://i.ibb.co/Xf9yV8WC/sc-logo.jpg" type="image/jpeg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-admin min-h-screen">
+
+  <header class="sc-header">
+    <div class="sc-container py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg overflow-hidden border border-[#d7be89]/40 bg-white shrink-0">
+          <img src="https://i.ibb.co/Xf9yV8WC/sc-logo.jpg" alt="" class="w-full h-full object-cover" />
+        </div>
+        <div>
+          <h1 class="text-2xl font-semibold m-0">Product Quick Manager</h1>
+          <p class="text-[11px] text-[#8a94a6] m-0">Inline pricing, offers, stock &amp; visibility editor</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnChangeKey" type="button" class="btn-sc btn-secondary btn-sc-sm">Change Admin Key</button>
+        <a href="admin.html" class="btn-sc btn-secondary btn-sc-sm">Admin Dashboard</a>
+        <a href="index.html#shop" target="_blank" rel="noopener" class="btn-sc btn-gold btn-sc-sm">Live Shop</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sc-container py-8 space-y-6">
+    <div id="statusBox" class="hidden rounded-xl px-4 py-3 text-sm border"></div>
+
+    <!-- Stats -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="sc-card p-5">
+        <p class="text-[10px] uppercase tracking-[0.15em] text-[#8a94a6] m-0">Total Products</p>
+        <p id="statTotalProducts" class="font-serif text-3xl font-semibold text-white tabular-nums mt-2 mb-0">–</p>
+      </div>
+      <div class="sc-card p-5">
+        <p class="text-[10px] uppercase tracking-[0.15em] text-[#e5cc99] m-0">Active Offers</p>
+        <p id="statActiveOffers" class="font-serif text-3xl font-semibold text-[#e5cc99] tabular-nums mt-2 mb-0">–</p>
+      </div>
+      <div class="sc-card p-5">
+        <p class="text-[10px] uppercase tracking-[0.15em] text-[#8ce0bf] m-0">Visible Items</p>
+        <p id="statVisibleItems" class="font-serif text-3xl font-semibold text-[#8ce0bf] tabular-nums mt-2 mb-0">–</p>
+      </div>
+      <div class="sc-card p-5">
+        <p class="text-[10px] uppercase tracking-[0.15em] text-[#f5b3be] m-0">Hidden Items</p>
+        <p id="statHiddenItems" class="font-serif text-3xl font-semibold text-[#f5b3be] tabular-nums mt-2 mb-0">–</p>
+      </div>
+    </section>
+
+    <!-- Quick Add -->
+    <section class="sc-card p-6 space-y-4">
+      <div>
+        <p class="eyebrow mb-1">Inventory Entry</p>
+        <h2 class="text-2xl font-semibold m-0">Add New Product</h2>
+      </div>
+      <form id="formCreate" class="grid md:grid-cols-4 gap-3.5">
+        <div class="md:col-span-2">
+          <label class="sc-label">Title *</label>
+          <input name="title" class="sc-input" placeholder="e.g., HP Laptop 15s" required />
+        </div>
+        <div>
+          <label class="sc-label">Category *</label>
+          <select name="category" class="sc-select" required>
+            <option value="computers">Computers</option>
+            <option value="mobiles">Mobiles</option>
+            <option value="accessories">Accessories</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="sc-label">Price (₹) *</label>
+          <input name="price" type="number" min="0" step="1" class="sc-input tabular-nums" placeholder="45999" required />
+        </div>
+        <div>
+          <label class="sc-label">Offer % (0–90)</label>
+          <input name="offerPercentage" type="number" min="0" max="90" step="1" class="sc-input tabular-nums" placeholder="10" />
+        </div>
+        <div>
+          <label class="sc-label">Stock</label>
+          <input name="stock" type="number" min="0" step="1" class="sc-input tabular-nums" placeholder="5" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="sc-label">Image URL</label>
+          <input name="image" class="sc-input" placeholder="https://..." />
+        </div>
+        <div>
+          <label class="sc-label">Offer Expiry</label>
+          <input name="offerExpiry" type="date" class="sc-input" />
+        </div>
+        <div class="md:col-span-3 flex items-end justify-end">
+          <button type="submit" class="btn-sc btn-gold">Create Product</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Bulk Inline Table -->
+    <section class="sc-card p-6 space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-semibold m-0">All Products</h2>
+          <p class="text-xs text-[#8a94a6] m-0 mt-1">Edit inline and click Save on each row. Changes reflect immediately on the storefront.</p>
+        </div>
+        <button type="button" onclick="loadProducts()" class="btn-sc btn-secondary btn-sc-sm">Reload List</button>
+      </div>
+
+      <div class="sc-table-wrap">
+        <table class="sc-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Price (₹)</th>
+              <th>Offer %</th>
+              <th>Stock</th>
+              <th>Offer Expiry</th>
+              <th>Image URL</th>
+              <th>Visible</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="productsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:10000' : '';
+    let ADMIN_KEY = localStorage.getItem('sc_admin_key') || '';
+    let PRODUCTS = [];
+
+    const statusBox = document.getElementById('statusBox');
+    const tbody = document.getElementById('productsBody');
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function setStatus(message, type = 'info') {
+      statusBox.textContent = message;
+      const styles = {
+        error: 'background:rgba(214,86,107,0.16);color:#f5b3be;border-color:rgba(214,86,107,0.35);',
+        success: 'background:rgba(52,168,128,0.15);color:#8ce0bf;border-color:rgba(52,168,128,0.32);',
+        info: 'background:rgba(215,190,137,0.12);color:#e5cc99;border-color:rgba(215,190,137,0.28);'
+      };
+      statusBox.setAttribute('style', styles[type] || styles.info);
+      statusBox.classList.remove('hidden');
+      if (type === 'success') setTimeout(() => statusBox.classList.add('hidden'), 2400);
+    }
+
+    function ensureAdminKey() {
+      if (!ADMIN_KEY) {
+        ADMIN_KEY = (prompt('Enter Admin Key (ADMIN_KEY from .env):') || '').trim();
+        if (ADMIN_KEY) localStorage.setItem('sc_admin_key', ADMIN_KEY);
+      }
+    }
+
+    document.getElementById('btnChangeKey').addEventListener('click', () => {
+      ADMIN_KEY = '';
+      localStorage.removeItem('sc_admin_key');
+      ensureAdminKey();
+      if (ADMIN_KEY) loadProducts();
+    });
+
+    async function loadProducts() {
+      ensureAdminKey();
+      if (!ADMIN_KEY) { setStatus('Admin key required to manage products.', 'error'); return; }
+      setStatus('Loading products…', 'info');
+      try {
+        const res = await fetch(API_BASE + '/api/admin/products', { headers: { 'x-admin-key': ADMIN_KEY } });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'HTTP ' + res.status);
+        PRODUCTS = data.items || [];
+        renderProducts();
+        updateStats();
+        setStatus('Products loaded.', 'success');
+      } catch (err) {
+        setStatus('Error loading products: ' + err.message, 'error');
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('statTotalProducts').textContent = PRODUCTS.length;
+      document.getElementById('statActiveOffers').textContent = PRODUCTS.filter(p => (p.offerPercentage || 0) > 0).length;
+      document.getElementById('statVisibleItems').textContent = PRODUCTS.filter(p => !p.hideProduct).length;
+      document.getElementById('statHiddenItems').textContent = PRODUCTS.filter(p => p.hideProduct).length;
+    }
+
+    function renderProducts() {
+      if (!PRODUCTS.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-[#8a94a6]">No products yet. Create one above.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = PRODUCTS.map(p => {
+        const offerDate = p.offerExpiry ? new Date(p.offerExpiry).toISOString().slice(0, 10) : '';
+        const imgUrl = Array.isArray(p.images) && p.images[0] ? p.images[0] : '';
+        return `
+          <tr>
+            <td style="min-width:190px;"><input data-field="title" data-id="${esc(p._id)}" value="${esc(p.title)}" class="sc-input" style="padding:7px 10px;font-size:12px;" /></td>
+            <td style="min-width:130px;">
+              <select data-field="category" data-id="${esc(p._id)}" class="sc-select" style="padding:7px 8px;font-size:12px;">
+                <option value="computers" ${p.category === 'computers' ? 'selected' : ''}>Computers</option>
+                <option value="mobiles" ${p.category === 'mobiles' ? 'selected' : ''}>Mobiles</option>
+                <option value="accessories" ${p.category === 'accessories' ? 'selected' : ''}>Accessories</option>
+                <option value="other" ${p.category === 'other' ? 'selected' : ''}>Other</option>
+              </select>
+            </td>
+            <td style="min-width:96px;"><input data-field="price" data-id="${esc(p._id)}" type="number" min="0" value="${esc(p.price ?? 0)}" class="sc-input tabular-nums" style="padding:7px 8px;font-size:12px;" /></td>
+            <td style="min-width:78px;"><input data-field="offerPercentage" data-id="${esc(p._id)}" type="number" min="0" max="90" value="${esc(p.offerPercentage ?? 0)}" class="sc-input tabular-nums" style="padding:7px 8px;font-size:12px;" /></td>
+            <td style="min-width:72px;"><input data-field="stock" data-id="${esc(p._id)}" type="number" min="0" value="${esc(p.stock ?? 0)}" class="sc-input tabular-nums" style="padding:7px 8px;font-size:12px;" /></td>
+            <td style="min-width:132px;"><input data-field="offerExpiry" data-id="${esc(p._id)}" type="date" value="${esc(offerDate)}" class="sc-input" style="padding:7px 8px;font-size:12px;" /></td>
+            <td style="min-width:170px;"><input data-field="image" data-id="${esc(p._id)}" value="${esc(imgUrl)}" class="sc-input" style="padding:7px 8px;font-size:12px;" placeholder="https://..." /></td>
+            <td class="text-center">
+              <input data-field="hideProduct" data-id="${esc(p._id)}" type="checkbox" ${p.hideProduct ? '' : 'checked'} class="accent-[#c09a56]" title="Visible on website" />
+            </td>
+            <td class="whitespace-nowrap">
+              <div class="flex gap-1.5">
+                <button type="button" data-action="save" data-id="${esc(p._id)}" class="btn-sc btn-gold" style="padding:5px 12px;font-size:11.5px;">Save</button>
+                <button type="button" data-action="del" data-id="${esc(p._id)}" class="btn-sc btn-danger" style="padding:5px 10px;font-size:11.5px;">Delete</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    tbody.addEventListener('click', async (e) => {
+      const saveBtn = e.target.closest("button[data-action='save']");
+      if (saveBtn) return saveRow(saveBtn.dataset.id);
+      const delBtn = e.target.closest("button[data-action='del']");
+      if (delBtn) {
+        if (!confirm('Delete this product permanently?')) return;
+        try {
+          setStatus('Deleting…', 'info');
+          const res = await fetch(API_BASE + '/api/admin/products/' + delBtn.dataset.id, {
+            method: 'DELETE', headers: { 'x-admin-key': ADMIN_KEY }
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || 'Delete failed');
+          setStatus('Product deleted.', 'success');
+          loadProducts();
+        } catch (err) { setStatus('Delete error: ' + err.message, 'error'); }
+      }
+    });
+
+    async function saveRow(id) {
+      const payload = {};
+      tbody.querySelectorAll(`[data-id="${id}"]`).forEach(el => {
+        const f = el.dataset.field;
+        if (!f) return;
+        if (f === 'hideProduct') payload.hideProduct = !el.checked;
+        else if (['price', 'offerPercentage', 'stock'].includes(f)) payload[f] = Number(el.value || 0);
+        else if (f === 'offerExpiry') payload.offerExpiry = el.value || null;
+        else if (f === 'image') payload.images = el.value.trim() ? [el.value.trim()] : [];
+        else payload[f] = el.value;
+      });
+      try {
+        setStatus('Saving…', 'info');
+        const res = await fetch(API_BASE + '/api/admin/products/' + id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'x-admin-key': ADMIN_KEY },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Save failed');
+        setStatus('Product updated.', 'success');
+        loadProducts();
+      } catch (err) { setStatus('Error saving: ' + err.message, 'error'); }
+    }
+
+    document.getElementById('formCreate').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ensureAdminKey();
+      const fd = new FormData(e.target);
+      const payload = {
+        title: fd.get('title') || '',
+        category: fd.get('category') || 'other',
+        price: Number(fd.get('price') || 0),
+        offerPercentage: fd.get('offerPercentage') ? Number(fd.get('offerPercentage')) : 0,
+        stock: fd.get('stock') ? Number(fd.get('stock')) : 0,
+        hideProduct: false,
+        images: fd.get('image') ? [String(fd.get('image')).trim()] : [],
+        offerExpiry: fd.get('offerExpiry') || null
+      };
+      try {
+        setStatus('Creating product…', 'info');
+        const res = await fetch(API_BASE + '/api/admin/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-admin-key': ADMIN_KEY },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Create failed');
+        setStatus('Product created.', 'success');
+        e.target.reset();
+        loadProducts();
+      } catch (err) { setStatus('Error creating: ' + err.message, 'error'); }
+    });
+
+    loadProducts();
+  </script>
+</body>
+</html>
