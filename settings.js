@@ -13,6 +13,10 @@ const SettingSchema = new mongoose.Schema({
     default: "",
     trim: true,
   },
+  numValue: {
+    type: Number,
+    default: 0,
+  },
   updatedAt: {
     type: Date,
     default: Date.now,
