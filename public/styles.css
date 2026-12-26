@@ -1,4 +1,4 @@
-﻿/* =========================================================================
+/* =========================================================================
    Super Computers â€” Minimal Classical Design System
    Refined editorial typography, warm ivory surfaces, sapphire & gold gradients
    ========================================================================= */
@@ -1386,6 +1386,193 @@ h1, h2, h3, .serif-heading {
 @keyframes scSparkDrift {
   0%, 100% { transform: translateY(0) scale(0.9); opacity: 0.35; }
   50% { transform: translateY(-18px) scale(1.15); opacity: 0.85; }
+}
+
+/* =========================================================================
+   Mobile App-Like Responsiveness (< 768px / < 640px)
+   ========================================================================= */
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* Mobile Sticky Bottom App Navigation */
+.sc-mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  body:not(.theme-admin) {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sc-container {
+    padding-inline: 14px;
+  }
+
+  .sc-header .h-\[76px\] {
+    height: 64px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on input focus */
+  .sc-input, .sc-select, .sc-textarea {
+    font-size: 16px;
+    padding: 11px 13px;
+  }
+
+  /* Hero polish on phones */
+  .sc-hero-panel {
+    border-radius: 18px;
+    padding: 22px 18px !important;
+  }
+  .sc-hero-panel h1 {
+    font-size: clamp(2rem, 8.6vw, 2.75rem) !important;
+    line-height: 1.08 !important;
+  }
+  .hero-stage {
+    padding: 26px 4px 32px;
+    overflow: hidden;
+  }
+  .hero-orbit-ring,
+  .hero-orbit-ring-inner {
+    display: none;
+  }
+  .hero-float-top {
+    top: 4px;
+    left: 6px;
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+  .hero-float-bottom {
+    bottom: 2px;
+    right: 6px;
+    padding: 7px 11px;
+  }
+  .hero-float-bottom p.text-xl {
+    font-size: 15px !important;
+  }
+  .hero-slide-caption {
+    padding: 12px 14px;
+  }
+  .hero-slide-caption h2 {
+    font-size: 19px !important;
+  }
+
+  /* Compact buttons & full tap comfort */
+  .btn-sc-lg {
+    padding: 12px 18px;
+    font-size: 13.5px;
+  }
+
+  /* Modals as crisp mobile sheets */
+  .sc-modal-overlay {
+    padding: 12px;
+    align-items: flex-end;
+  }
+  .sc-modal {
+    max-width: 100%;
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 22px 18px;
+    border-radius: 20px 20px 14px 14px;
+  }
+  .sc-modal-lg {
+    padding: 0;
+  }
+
+  /* Cart drawer full-width on small phones */
+  .sc-drawer {
+    width: 100vw;
+  }
+
+  /* Hide desktop floating WhatsApp pill so it never overlaps bottom nav */
+  .sc-fab-wa {
+    display: none !important;
+  }
+  .sc-fab-stack {
+    right: 14px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Smooth toast above bottom bar */
+  .sc-toast {
+    left: 14px;
+    right: 14px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+  }
+
+  /* Mobile Bottom App Bar */
+  .sc-mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border-hairline);
+    box-shadow: 0 -8px 26px -14px rgba(19, 29, 48, 0.22);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .mbn-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    text-decoration: none;
+    transition: color 0.18s ease, background 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mbn-item svg {
+    width: 20px;
+    height: 20px;
+  }
+  .mbn-item.is-active {
+    color: var(--royal-mid);
+    background: linear-gradient(135deg, rgba(184, 145, 79, 0.14), rgba(35, 58, 97, 0.08));
+  }
+  .mbn-item.is-wa {
+    color: #1c6a53;
+  }
+
+  /* Admin mobile adjustments */
+  .theme-admin .sc-drawer,
+  .theme-admin .sc-drawer-xl {
+    width: 100vw !important;
+  }
+  .theme-admin .sc-table {
+    font-size: 12px;
+  }
+  .theme-admin .sc-table thead th,
+  .theme-admin .sc-table tbody td {
+    padding: 10px 10px;
+  }
+  .theme-admin .sc-invoice-paper {
+    padding: 10px;
+    font-size: 10px;
+  }
+  .theme-admin .sc-toast {
+    bottom: 18px;
+  }
+
+  /* Compact ribbon on phones */
+  .sc-ticker-item {
+    font-size: 11px;
+  }
 }
 
 /* Reduced motion */
